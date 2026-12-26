@@ -288,6 +288,65 @@ function buildFurnitureModel(item) {
     const pw = Math.min(62, (w - 28) / 2);
     addBox(group, pw, 11, 38, -w / 4, frameH + mattressH + 5.5, -d / 2 + headD + 26, lightMat);
     addBox(group, pw, 11, 38, w / 4, frameH + mattressH + 5.5, -d / 2 + headD + 26, lightMat);
+  } else if (preset === 'alhult_table') {
+    const blackMat = makeMat('#242527', { roughness: 0.58, metalness: 0.08 });
+    const topMat = makeMat(baseColor || '#7d5a3e', { roughness: 0.52, metalness: 0.03 });
+    const topH = 2.6;
+    const apronH = 7.5;
+    const overhang = 4.5;
+    const legT = 5.4;
+    const legH = h - topH;
+    // Warm stained ash-veneer tabletop
+    addBox(group, w, topH, d, 0, h - topH / 2, 0, topMat);
+    // Matte black apron skirt recessed under tabletop
+    const frameW = w - overhang * 2;
+    const frameD = d - overhang * 2;
+    addBox(group, frameW, apronH, 2.2, 0, h - topH - apronH / 2, -frameD / 2 + legT / 2, blackMat);
+    addBox(group, frameW, apronH, 2.2, 0, h - topH - apronH / 2, frameD / 2 - legT / 2, blackMat);
+    addBox(group, 2.2, apronH, frameD, -frameW / 2 + legT / 2, h - topH - apronH / 2, 0, blackMat);
+    addBox(group, 2.2, apronH, frameD, frameW / 2 - legT / 2, h - topH - apronH / 2, 0, blackMat);
+    // 4 sturdy square matte black legs
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        addBox(group, legT, legH, legT, sx * (frameW / 2 - legT / 2), legH / 2, sz * (frameD / 2 - legT / 2), blackMat);
+      }
+    }
+  } else if (preset === 'slatted_chair') {
+    const blackMat = makeMat(baseColor || '#242527', { roughness: 0.55, metalness: 0.08 });
+    const cushionMat = makeMat('#2e3033', { roughness: 0.62, metalness: 0.04 });
+    const seatY = 45;
+    const legT = 3.2;
+    // Seat apron & dark padded seat cushion
+    addBox(group, w - 2, 4.5, d - 6, 0, seatY - 2.5, 1, blackMat);
+    addBox(group, w - 1, 3.8, d - 7, 0, seatY + 1.8, 1.5, cushionMat);
+    // Front legs
+    for (const sx of [-1, 1]) {
+      addBox(group, legT, seatY, legT, sx * (w / 2 - 2.5), seatY / 2, d / 2 - 3.5, blackMat);
+    }
+    // Low side stretchers & back stretcher
+    for (const sx of [-1, 1]) {
+      addBox(group, 2, 2.4, d - 9, sx * (w / 2 - 2.5), 14, 0, blackMat);
+    }
+    addBox(group, w - 6, 2.4, 2, 0, 14, -d / 2 + 4.5, blackMat);
+    // High slatted backrest group (subtle rake backwards)
+    const backG = new THREE.Group();
+    backG.position.set(0, 0, (-d / 2 + 4.5) * CM);
+    // Full-height rear legs/stiles
+    for (const sx of [-1, 1]) {
+      addBox(backG, legT, h, legT, sx * (w / 2 - 2.5), h / 2, 0, blackMat);
+    }
+    // Top rail & lower rail
+    const backSpan = w - 6;
+    addBox(backG, backSpan, 5.2, 2.4, 0, h - 2.8, 0, blackMat);
+    addBox(backG, backSpan, 3.2, 2.2, 0, seatY + 6, 0, blackMat);
+    // 5 vertical slender slats
+    const slatCount = 5;
+    const slatH = h - seatY - 10;
+    for (let i = 0; i < slatCount; i++) {
+      const sx = -((backSpan - 10) / 2) + (i / (slatCount - 1)) * (backSpan - 10);
+      addBox(backG, 1.8, slatH, 1.6, sx, seatY + 7.5 + slatH / 2, 0, blackMat);
+    }
+    group.add(backG);
   } else if (preset === 'dining_table' || preset === 'desk' || preset === 'coffee_table') {
     const topH = Math.max(3, Math.min(5, h * 0.08));
     addBox(group, w, topH, d, 0, h - topH / 2, 0, mainMat);

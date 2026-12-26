@@ -209,12 +209,12 @@ export const INITIAL_FURNITURE = [
   // --- 01. Előtér (ám.a.s. 216 cm) ---
   { id: "f_wardrobe_e", name: "Előszoba szekrény (max 201H)",  width: 55,  depth: 160, height: 201, elevation: 0, x: 278, z: 88,  rotationY: 0,   color: "#e2d5c1", locked: false },
 
-  // --- 03. Étkező ---
-  { id: "f_dining",     name: "Étkezőasztal",                  width: 120, depth: 75,  height: 75,  elevation: 0, x: 100, z: 305, rotationY: 0,   color: "#b8946f", locked: false },
-  { id: "f_d_chair_1",  name: "Étkezőszék",                    width: 44,  depth: 46,  height: 80,  elevation: 0, x: 70,  z: 258, rotationY: 0,   color: "#8f968e", locked: false },
-  { id: "f_d_chair_2",  name: "Étkezőszék",                    width: 44,  depth: 46,  height: 80,  elevation: 0, x: 130, z: 258, rotationY: 0,   color: "#8f968e", locked: false },
-  { id: "f_d_chair_3",  name: "Étkezőszék",                    width: 44,  depth: 46,  height: 80,  elevation: 0, x: 70,  z: 352, rotationY: 180, color: "#8f968e", locked: false },
-  { id: "f_d_chair_4",  name: "Étkezőszék",                    width: 44,  depth: 46,  height: 80,  elevation: 0, x: 130, z: 352, rotationY: 180, color: "#8f968e", locked: false },
+  // --- 03. Étkező (IKEA ÅLHULT fekete/barna, 120/170×80×75 cm) ---
+  { id: "f_dining",     presetId: "alhult_table",  name: "IKEA ÅLHULT Étkezőasztal (120/170×80)", width: 120, depth: 80, height: 75, elevation: 0, x: 100, z: 305, rotationY: 0,   color: "#7d5a3e", locked: false, imageUrl: "./assets/ikea-alhult-dining.jpg", storeUrl: "https://www.ikea.com/hu/hu/p/alhult-meghosszabbithato-asztal-fekete-barna-20600789/", notes: "Fekete/barna kőris furnér, 120/170×80×75 cm bővíthető, 59 990 Ft (SKU 206.007.89)" },
+  { id: "f_d_chair_1",  presetId: "slatted_chair", name: "Étkezőszék (fekete léces)",              width: 45,  depth: 51, height: 95, elevation: 0, x: 70,  z: 256, rotationY: 0,   color: "#242527", locked: false, imageUrl: "./assets/ikea-alhult-dining.jpg", notes: "Fekete magas léces háttámlás étkezőszék" },
+  { id: "f_d_chair_2",  presetId: "slatted_chair", name: "Étkezőszék (fekete léces)",              width: 45,  depth: 51, height: 95, elevation: 0, x: 130, z: 256, rotationY: 0,   color: "#242527", locked: false, imageUrl: "./assets/ikea-alhult-dining.jpg", notes: "Fekete magas léces háttámlás étkezőszék" },
+  { id: "f_d_chair_3",  presetId: "slatted_chair", name: "Étkezőszék (fekete léces)",              width: 45,  depth: 51, height: 95, elevation: 0, x: 70,  z: 354, rotationY: 180, color: "#242527", locked: false, imageUrl: "./assets/ikea-alhult-dining.jpg", notes: "Fekete magas léces háttámlás étkezőszék" },
+  { id: "f_d_chair_4",  presetId: "slatted_chair", name: "Étkezőszék (fekete léces)",              width: 45,  depth: 51, height: 95, elevation: 0, x: 130, z: 354, rotationY: 180, color: "#242527", locked: false, imageUrl: "./assets/ikea-alhult-dining.jpg", notes: "Fekete magas léces háttámlás étkezőszék" },
 
   // --- 06. Nappali ---
   { id: "f_rug_living", name: "Nappali szőnyeg",               width: 220, depth: 160, height: 2,   elevation: 0, x: 165, z: 545, rotationY: 90,  color: "#dad4c8", locked: false },
