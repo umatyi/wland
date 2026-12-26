@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f4f3f0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232c5f4f'/%3E%3Cpath d='M7 16 16 8l9 8v8H7v-8Z' fill='none' stroke='%23faf9f6' stroke-width='2.2' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>Woodland 2 — 3D Home Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-left">
+        <button id="btnToggleLeft" class="icon-btn desktop-only" title="Toggle Catalog & Colors panel" aria-label="Toggle left panel">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+        </button>
+        <div class="brand">
+          <span class="brand-title">Woodland 2</span>
+          <span class="brand-sub" id="layoutSubtitle">Starter Plan</span>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <!-- 2D / 3D Switch -->
+        <div class="segmented" role="group" aria-label="View mode">
+          <button id="btnView2D" class="seg-btn" data-view="2d">2D Plan</button>
+          <button id="btnView3D" class="seg-btn active" data-view="3d">3D Orbit</button>
+        </div>
+
+        <!-- 3-Mode Wall Toggle -->
+        <div class="segmented" role="group" aria-label="Wall display mode">
+          <button class="seg-btn wall-btn" data-wall="full" title="Full height walls (270 cm)">Full</button>
+          <button class="seg-btn wall-btn" data-wall="cutaway" title="Cutaway walls (~120 cm)">Cut</button>
+          <button class="seg-btn wall-btn active" data-wall="auto" title="Auto-hide front walls blocking camera">Auto</button>
+        </div>
+
+        <!-- Tape Measure -->
+        <button id="btnMeasure" class="pill-btn" title="2-point tape measure">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17 17 3l4 4L7 21H3v-4Z"/><path d="M13 7l2 2M10 10l2 2M7 13l2 2"/></svg>
+          <span class="btn-label">Measure</span>
+        </button>
+
+        <!-- Desktop-only Snap & Undo/Redo -->
+        <div class="desktop-controls desktop-only">
+          <button id="btnSnapGrid" class="pill-btn active" title="Snap to 5 cm grid">Grid 5cm</button>
+          <button id="btnSnapWall" class="pill-btn active" title="Snap flush to walls">Wall Snap</button>
+          <div class="divider-v"></div>
+          <button id="btnUndo" class="icon-btn" title="Undo (Ctrl/Cmd+Z)" aria-label="Undo" disabled>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+          </button>
+          <button id="btnRedo" class="icon-btn" title="Redo (Ctrl/Cmd+Shift+Z)" aria-label="Redo" disabled>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 14 5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btnResetCam" class="icon-btn" title="Reset camera" aria-label="Reset camera">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <button id="btnLayoutsOpen" class="pill-btn" title="Saved layouts & JSON import/export">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z"/></svg>
+          <span class="btn-label">Layouts</span>
+        </button>
+        <button id="btnToggleRight" class="icon-btn desktop-only" title="Toggle Inspector panel" aria-label="Toggle right panel">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="workspace">
+      <!-- LEFT PANEL (Desktop Editor) -->
+      <aside id="leftPanel" class="side-panel left-panel desktop-only">
+        <div class="panel-tabs">
+          <button class="tab-btn active" data-tab="catalog">Catalog</button>
+          <button class="tab-btn" data-tab="saved">My Items</button>
+          <button class="tab-btn" data-tab="colors">Colors</button>
+        </div>
+
+        <div class="panel-body">
+          <!-- TAB: CATALOG -->
+          <div id="tab-catalog" class="tab-pane active">
+            <p class="panel-hint">Click any item to add it to the plan. Select an item first, then drag to move it.</p>
+            <div id="presetList" class="preset-grid"></div>
+          </div>
+
+          <!-- TAB: MY SAVED ITEMS + CREATOR -->
+          <div id="tab-saved" class="tab-pane">
+            <section class="card-section">
+              <h3 class="section-title">Add Real Store Item / Custom Box</h3>
+              <form id="customItemForm" class="stack-form">
+                <label class="field">
+                  <span>Item Name</span>
+                  <input type="text" id="ciName" placeholder="e.g. IKEA KALLAX Shelf" required />
+                </label>
+                <div class="row-3">
+                  <label class="field">
+                    <span>Width (cm)</span>
+                    <input type="number" id="ciW" value="147" min="5" max="600" required />
+                  </label>
+                  <label class="field">
+                    <span>Depth (cm)</span>
+                    <input type="number" id="ciD" value="39" min="5" max="600" required />
+                  </label>
+                  <label class="field">
+                    <span>Height (cm)</span>
+                    <input type="number" id="ciH" value="147" min="1" max="300" required />
+                  </label>
+                </div>
+                <div class="row-2">
+                  <label class="field">
+                    <span>Elevation (cm)</span>
+                    <input type="number" id="ciElev" value="0" min="0" max="260" />
+                  </label>
+                  <label class="field">
+                    <span>Color</span>
+                    <input type="color" id="ciColor" value="#ebe8e2" />
+                  </label>
+                </div>
+                <label class="field">
+                  <span>Photo URL (optional)</span>
+                  <input type="url" id="ciImageUrl" placeholder="https://..." />
+                </label>
+                <label class="field">
+                  <span>Or Upload Local Photo (auto-compressed)</span>
+                  <input type="file" id="ciImageFile" accept="image/*" />
+                </label>
+                <div id="ciPreviewWrap" class="img-preview-wrap" hidden>
+                  <img id="ciPreviewImg" alt="Item preview" />
+                  <button type="button" id="ciClearImg" class="mini-link">Remove</button>
+                </div>
+                <label class="field">
+                  <span>Store Link (optional)</span>
+                  <input type="url" id="ciStoreUrl" placeholder="https://www.ikea.com/..." />
+                </label>
+                <label class="field">
+                  <span>Notes / Price</span>
+                  <input type="text" id="ciNotes" placeholder="e.g. Oak effect, €79" />
+                </label>
+                <div class="row-2">
+                  <button type="submit" class="btn-primary">Save &amp; Add</button>
+                  <button type="button" id="btnSaveCatalogOnly" class="btn-secondary">Save Only</button>
+                </div>
+              </form>
+            </section>
+
+            <section class="card-section">
+              <h3 class="section-title">My Saved Items</h3>
+              <div id="savedCatalogList" class="saved-items-list"></div>
+            </section>
+          </div>
+
+          <!-- TAB: COLORS & FLOORING -->
+          <div id="tab-colors" class="tab-pane">
+            <section class="card-section">
+              <h3 class="section-title">Interior Wall Color</h3>
+              <div id="wallColorSwatches" class="swatch-grid"></div>
+            </section>
+
+            <section class="card-section">
+              <h3 class="section-title">Per-Room Flooring</h3>
+              <div id="roomFloorList" class="room-floor-list"></div>
+            </section>
+
+            <section class="card-section">
+              <h3 class="section-title">Custom Color Swatch Builder</h3>
+              <form id="customColorForm" class="stack-form">
+                <div class="row-color">
+                  <input type="color" id="ccPicker" value="#9aa896" aria-label="Pick custom color" />
+                  <input type="text" id="ccHex" value="#9aa896" maxlength="7" aria-label="Hex color code" />
+                </div>
+                <input type="text" id="ccName" placeholder="Swatch name (e.g. Kitchen Sage)" required />
+                <button type="submit" class="btn-primary">Save to My Palette</button>
+              </form>
+              <div id="customColorList" class="custom-color-list"></div>
+            </section>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 3D / 2D CANVAS STAGE -->
+      <main class="canvas-stage" id="canvasStage">
+        <div id="canvasContainer" class="canvas-container"></div>
+        <div id="overlayContainer" class="overlay-container"></div>
+
+        <!-- Mobile Viewer Mode badge -->
+        <div class="mobile-badge mobile-only" id="mobileBadge">Viewer Mode</div>
+
+        <!-- Status / Toast Banner -->
+        <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+        <!-- Subtle helper hint on empty canvas -->
+        <div id="canvasHint" class="canvas-hint">
+          <span class="desktop-only">Click item to select · Drag selected item to move · Drag empty space to orbit</span>
+          <span class="mobile-only">Pinch to zoom · Drag to orbit · Tap item to inspect</span>
+        </div>
+      </main>
+
+      <!-- RIGHT PANEL: INSPECTOR (Desktop) -->
+      <aside id="rightPanel" class="side-panel right-panel desktop-only">
+        <div class="panel-header">
+          <span class="panel-title">Inspector</span>
+          <button id="btnDeselect" class="mini-link" hidden>Done</button>
+        </div>
+        <div id="inspectorDesktop" class="panel-body"></div>
+      </aside>
+    </div>
+
+    <!-- MOBILE BOTTOM SHEET INSPECTOR (iPhone 13) -->
+    <div id="mobileInspectorSheet" class="mobile-sheet mobile-only" hidden>
+      <div class="sheet-handle"></div>
+      <button id="btnCloseMobileSheet" class="sheet-close" aria-label="Close inspector">×</button>
+      <div id="inspectorMobile" class="sheet-content"></div>
+    </div>
+
+    <!-- SAVED LAYOUTS & JSON MODAL -->
+    <div id="layoutsModal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="layoutsModalTitle">
+        <div class="modal-header">
+          <h2 id="layoutsModalTitle">Saved Layouts &amp; Sharing</h2>
+          <button id="btnCloseLayoutsModal" class="icon-btn" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body">
+          <section class="card-section desktop-only">
+            <h3 class="section-title">Save Current Layout Slot</h3>
+            <div class="row-save">
+              <input type="text" id="slotNameInput" placeholder="e.g. Idea A — Sofa by window" />
+              <button id="btnSaveSlot" class="btn-primary">Save</button>
+            </div>
+          </section>
+
+          <section class="card-section">
+            <h3 class="section-title">Saved Slots on This Device</h3>
+            <div id="slotsList" class="slots-list"></div>
+          </section>
+
+          <section class="card-section">
+            <h3 class="section-title">Share via JSON File</h3>
+            <p class="panel-hint">Includes all furniture, custom IKEA items, custom colors, and wall/floor choices.</p>
+            <div class="row-2">
+              <button id="btnExportJson" class="btn-secondary">Export JSON</button>
+              <label class="btn-secondary file-btn">
+                Import JSON
+                <input type="file" id="inputImportJson" accept=".json,application/json" hidden />
+              </label>
+            </div>
+            <button id="btnResetStarter" class="mini-danger desktop-only">Reset to Starter Plan</button>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
