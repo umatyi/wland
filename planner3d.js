@@ -427,6 +427,58 @@ function buildFurnitureModel(item) {
         group.add(leg);
       }
     }
+  } else if (preset === 'floor_lamp') {
+    const brassMat = makeMat('#c5a86a', { metalness: 0.78, roughness: 0.30 });
+    const stemMat = makeMat('#64715b', { roughness: 0.55, metalness: 0.15 });
+    const shadeMat = makeMat(baseColor || '#76826d', { roughness: 0.88, side: THREE.DoubleSide });
+    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff3d4 });
+
+    const baseR = 12 * CM; // 24 cm diameter
+    const lowerH = h * 0.60;
+    const upperH = h * 0.24;
+    const shadeH = h * 0.18;
+
+    // Weighted round brass base
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(baseR * 0.92, baseR, 0.025, 24), brassMat);
+    base.position.y = 0.0125;
+    base.castShadow = true;
+    base.receiveShadow = true;
+    group.add(base);
+
+    // Lower green-grey slender tube
+    const lowerStem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.013, lowerH * CM, 12), stemMat);
+    lowerStem.position.y = (2.5 + lowerH / 2) * CM;
+    lowerStem.castShadow = true;
+    group.add(lowerStem);
+
+    // Decorative brass collar ring between stems
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.022, 16), brassMat);
+    collar.position.y = (2.5 + lowerH) * CM;
+    group.add(collar);
+
+    // Upper brushed brass tube
+    const upperStem = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, upperH * CM, 12), brassMat);
+    upperStem.position.y = (2.5 + lowerH + upperH / 2) * CM;
+    upperStem.castShadow = true;
+    group.add(upperStem);
+
+    // Brass socket ring under shade
+    const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.016, 0.04, 16), brassMat);
+    socket.position.y = (2.5 + lowerH + upperH) * CM;
+    group.add(socket);
+
+    // Warm opal bulb hint inside shade
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 14), bulbMat);
+    bulb.position.y = (h - shadeH * 0.55) * CM;
+    group.add(bulb);
+
+    // Tapered green-grey fabric lampshade (36 cm bottom diameter)
+    const shadeBottomR = (Math.max(24, w) / 2) * CM;
+    const shadeTopR = shadeBottomR * 0.62;
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(shadeTopR, shadeBottomR, shadeH * CM, 28, 1, true), shadeMat);
+    shade.position.y = (h - shadeH / 2) * CM;
+    shade.castShadow = true;
+    group.add(shade);
   } else if (preset === 'dining_table' || preset === 'desk' || preset === 'coffee_table') {
     const topH = Math.max(3, Math.min(5, h * 0.08));
     addBox(group, w, topH, d, 0, h - topH / 2, 0, mainMat);
