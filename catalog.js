@@ -4,6 +4,10 @@
  */
 
 export const FLOOR_MATERIALS = [
+  { id: 'oak_aqua', label: 'Aqua Laminate (Oak)', swatch: '#d8c3a5' },
+  { id: 'oak_std', label: 'Standard Laminate (Oak)', swatch: '#cfa97e' },
+  { id: 'tile_bath', label: 'Ceramic Tile (Bath/WC)', swatch: '#e6e4df' },
+  { id: 'tile_out', label: 'Outdoor Ceramic Tile', swatch: '#cbc7be' },
   { id: 'light_oak', label: 'Light Oak', swatch: '#d6be9c' },
   { id: 'dark_walnut', label: 'Dark Walnut', swatch: '#7c5c43' },
   { id: 'gray_tile', label: 'Gray Tile', swatch: '#c5c7c4' },

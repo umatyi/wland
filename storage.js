@@ -3,11 +3,34 @@
  * named layout slots, JSON import/export, and safe image compression.
  */
 
-import { APARTMENT_META, DEFAULT_FURNITURE, ROOMS } from './layout.js';
+import { APARTMENT_META, INITIAL_FURNITURE, ROOMS } from './layout.js';
 
 export const SCHEMA_VERSION = 1;
-const AUTOSAVE_KEY = 'woodland2_planner_autosave_v1';
-const SLOTS_KEY = 'woodland2_planner_slots_v1';
+const AUTOSAVE_KEY = 'woodland2_w2a0808_autosave_v2';
+const SLOTS_KEY = 'woodland2_w2a0808_slots_v2';
+
+function inferPresetId(item = {}) {
+  if (typeof item.presetId === 'string' && item.presetId) return item.presetId;
+  const s = `${item.id || ''} ${item.name || ''}`.toLowerCase();
+  if (s.includes('kitchen') || s.includes('counter')) return 'kitchen_counter';
+  if (s.includes('upper')) return 'upper_cabinet';
+  if (s.includes('fridge')) return 'fridge';
+  if (s.includes('wardrobe')) return 'wardrobe';
+  if (s.includes('dining') || s.includes('bistro')) return 'dining_table';
+  if (s.includes('coffee')) return 'coffee_table';
+  if (s.includes('sofa')) return 'sofa';
+  if (s.includes('armchair')) return 'armchair';
+  if (s.includes('chair')) return 'chair';
+  if (s.includes('tv')) return 'tv_console';
+  if (s.includes('bed')) return 'double_bed';
+  if (s.includes('nightstand')) return 'nightstand';
+  if (s.includes('desk')) return 'desk';
+  if (s.includes('rug')) return 'rug';
+  if (s.includes('plant')) return 'plant';
+  if (s.includes('vanity') || s.includes('sink')) return 'vanity';
+  if (s.includes('shower')) return 'shower';
+  return 'box';
+}
 
 export function uid(prefix = 'id') {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}_${Date.now().toString(36)}`;
@@ -45,14 +68,14 @@ export function normalizeFurnitureItem(item = {}) {
   };
   return {
     id: typeof item.id === 'string' && item.id ? item.id : uid('f'),
-    presetId: typeof item.presetId === 'string' && item.presetId ? item.presetId : 'box',
+    presetId: inferPresetId(item),
     name: typeof item.name === 'string' && item.name.trim() ? item.name.trim() : 'Custom Item',
     width: Math.max(5, num(item.width, 80)),
     depth: Math.max(5, num(item.depth, 50)),
     height: Math.max(1, num(item.height, 75)),
     elevation: Math.max(0, num(item.elevation, 0)),
-    x: num(item.x, 210),
-    z: num(item.z, 280),
+    x: num(item.x, 160),
+    z: num(item.z, 420),
     rotationY: Number.isFinite(Number(item.rotationY)) ? Math.round(Number(item.rotationY)) % 360 : 0,
     color: typeof item.color === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(item.color)
       ? item.color
@@ -107,7 +130,7 @@ export function createDefaultState() {
       { id: 'cc_clay', name: 'Warm Clay', hex: '#c89b82' },
     ],
     customCatalog: [],
-    furniture: DEFAULT_FURNITURE.map(normalizeFurnitureItem),
+    furniture: INITIAL_FURNITURE.map(normalizeFurnitureItem),
   };
 }
 

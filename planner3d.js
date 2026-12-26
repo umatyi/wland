@@ -18,11 +18,22 @@ const ACCENT_COLOR = 0x2c5f4f;
 const CUTAWAY_HEIGHT_CM = 120;
 
 const FLOOR_COLORS = {
+  oak_aqua: { base: '#d8c3a5', plank: '#cbb18d', seam: '#b59870' },
+  oak_std: { base: '#cfa97e', plank: '#c0986b', seam: '#a68055' },
+  tile_bath: { base: '#e6e4df', plank: '#dcd9d2', seam: '#c2beb5' },
+  tile_out: { base: '#cbc7be', plank: '#bfbbb1', seam: '#a4a096' },
   light_oak: { base: '#d8c2a1', plank: '#cbb08a', seam: '#b5976f' },
   dark_walnut: { base: '#7d5d44', plank: '#6d5039', seam: '#553c29' },
   gray_tile: { base: '#c9cac6', plank: '#bebfb9', seam: '#a3a59e' },
   decking: { base: '#9e8063', plank: '#8e7155', seam: '#6f563f' },
 };
+
+function getRoomW(r) { return r.width ?? r.w ?? 0; }
+function getRoomD(r) { return r.depth ?? r.d ?? 0; }
+function getWallStart(w) { return w.start ?? { x: w.x1 ?? 0, z: w.z1 ?? 0 }; }
+function getWallEnd(w) { return w.end ?? { x: w.x2 ?? 0, z: w.z2 ?? 0 }; }
+function isWallExterior(w) { return Boolean(w.isExterior ?? w.exterior); }
+function isWallRailing(w) { return Boolean(w.isRailing ?? w.railing); }
 
 function disposeObject(obj) {
   if (!obj) return;
@@ -43,7 +54,7 @@ function disposeObject(obj) {
 }
 
 function createFloorTexture(materialId) {
-  const palette = FLOOR_COLORS[materialId] || FLOOR_COLORS.light_oak;
+  const palette = FLOOR_COLORS[materialId] || FLOOR_COLORS.oak_aqua || FLOOR_COLORS.light_oak;
   const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -53,7 +64,7 @@ function createFloorTexture(materialId) {
   ctx.fillStyle = palette.base;
   ctx.fillRect(0, 0, size, size);
 
-  if (materialId === 'gray_tile') {
+  if (materialId === 'gray_tile' || materialId === 'tile_bath' || materialId === 'tile_out') {
     const step = 64;
     for (let y = 0; y < size; y += step) {
       for (let x = 0; x < size; x += step) {
@@ -114,33 +125,92 @@ function createFloorTexture(materialId) {
  * Computes exact axis-aligned footprint rectangle for a wall in cm.
  */
 function getWallRectCm(wall) {
-  const isHoriz = Math.abs(wall.end.z - wall.start.z) <= Math.abs(wall.end.x - wall.start.x);
-  const extS = wall.extendStart || 0;
-  const extE = wall.extendEnd || 0;
+  const s = getWallStart(wall);
+  const e = getWallEnd(wall);
+  const isHoriz = Math.abs(e.z - s.z) <= Math.abs(e.x - s.x);
+  const ext = isWallExterior(wall);
+  const rail = isWallRailing(wall);
   const t = wall.thickness || 12;
 
+  const bw = APARTMENT_META.boundingWidth || 590;
+  const bd = APARTMENT_META.boundingDepth || 785;
+
   if (isHoriz) {
-    const minX = Math.min(wall.start.x, wall.end.x) - extS;
-    const maxX = Math.max(wall.start.x, wall.end.x) + extE;
-    let minZ = wall.start.z;
-    let maxZ = wall.start.z;
+    const xMinRaw = Math.min(s.x, e.x);
+    const xMaxRaw = Math.max(s.x, e.x);
+    let minX = xMinRaw - (wall.extendStart || 0);
+    let maxX = xMaxRaw + (wall.extendEnd || 0);
+    let minZ = s.z;
+    let maxZ = s.z;
+    let outward = { x: 0, z: 0 };
+
     if (wall.side === 'north') {
-      minZ = wall.start.z - t;
+      minZ = s.z - t;
+      outward = { x: 0, z: -1 };
+    } else if (wall.side === 'south') {
+      maxZ = s.z + t;
+      outward = { x: 0, z: 1 };
+    } else if (ext && !rail) {
+      if (s.z <= 1) {
+        minZ = s.z - t;
+        minX -= 30;
+        maxX += 30;
+        outward = { x: 0, z: -1 };
+      } else if (s.z >= bd - 1) {
+        maxZ = s.z + t;
+        minX -= 30;
+        maxX += 30;
+        outward = { x: 0, z: 1 };
+      } else {
+        minZ = s.z - t / 2;
+        maxZ = s.z + t / 2;
+      }
+    } else if (rail) {
+      minZ = s.z - t / 2;
+      maxZ = s.z + t / 2;
+      outward = { x: 0, z: 1 };
     } else {
-      maxZ = wall.start.z + t;
+      minZ = s.z - t / 2;
+      maxZ = s.z + t / 2;
     }
-    return { isHoriz: true, minX, maxX, minZ, maxZ, thickness: t, originS: Math.min(wall.start.x, wall.end.x) };
+
+    return { isHoriz: true, minX, maxX, minZ, maxZ, thickness: t, originS: xMinRaw, outward };
   } else {
-    const minZ = Math.min(wall.start.z, wall.end.z) - extS;
-    const maxZ = Math.max(wall.start.z, wall.end.z) + extE;
-    let minX = wall.start.x;
-    let maxX = wall.start.x;
+    const zMinRaw = Math.min(s.z, e.z);
+    const zMaxRaw = Math.max(s.z, e.z);
+    const minZ = zMinRaw - (wall.extendStart || 0);
+    const maxZ = zMaxRaw + (wall.extendEnd || 0);
+    let minX = s.x;
+    let maxX = s.x;
+    let outward = { x: 0, z: 0 };
+
     if (wall.side === 'west') {
-      minX = wall.start.x - t;
+      minX = s.x - t;
+      outward = { x: -1, z: 0 };
+    } else if (wall.side === 'east') {
+      maxX = s.x + t;
+      outward = { x: 1, z: 0 };
+    } else if (ext && !rail) {
+      if (s.x <= 1) {
+        minX = s.x - t;
+        outward = { x: -1, z: 0 };
+      } else if (s.x >= bw - 1) {
+        maxX = s.x + t;
+        outward = { x: 1, z: 0 };
+      } else {
+        minX = s.x - t / 2;
+        maxX = s.x + t / 2;
+      }
+    } else if (rail) {
+      minX = s.x - t / 2;
+      maxX = s.x + t / 2;
+      outward = s.x <= 1 ? { x: -1, z: 0 } : { x: 1, z: 0 };
     } else {
-      maxX = wall.start.x + t;
+      minX = s.x - t / 2;
+      maxX = s.x + t / 2;
     }
-    return { isHoriz: false, minX, maxX, minZ, maxZ, thickness: t, originS: Math.min(wall.start.z, wall.end.z) };
+
+    return { isHoriz: false, minX, maxX, minZ, maxZ, thickness: t, originS: zMinRaw, outward };
   }
 }
 
@@ -151,9 +221,9 @@ function getApartmentBoundsCm() {
   let maxZ = -Infinity;
   for (const r of ROOMS) {
     minX = Math.min(minX, r.x);
-    maxX = Math.max(maxX, r.x + r.width);
+    maxX = Math.max(maxX, r.x + getRoomW(r));
     minZ = Math.min(minZ, r.z);
-    maxZ = Math.max(maxZ, r.z + r.depth);
+    maxZ = Math.max(maxZ, r.z + getRoomD(r));
   }
   return {
     minX,
@@ -531,20 +601,29 @@ export class Planner3D {
     for (const r of ROOMS) {
       const el = document.createElement('div');
       el.className = 'room-label';
-      const areaM2 = ((r.width * r.depth) / 10000).toFixed(1);
+      const rw = getRoomW(r);
+      const rd = getRoomD(r);
+      const areaNum = typeof r.areaM2 === 'number' ? r.areaM2 : (rw * rd) / 10000;
+      const areaM2 = areaNum.toFixed(2);
       el.innerHTML = `<span class="rl-name">${r.label}</span><span class="rl-area">${areaM2} m²</span>`;
       this.overlayContainer.appendChild(el);
       this.roomLabelEls.set(r.id, { el, room: r });
     }
 
-    // 2D metric dimension badges
+    // Dynamic 2D metric dimension badges from layout bounds & rooms
+    const bw = APARTMENT_META.boundingWidth || Math.round(this.bounds.width);
+    const bd = APARTMENT_META.boundingDepth || Math.round(this.bounds.depth);
+    const terrace = ROOMS.find((r) => r.id === 'terrace' || r.id === 'balcony');
     const dims = [
-      { label: '790 cm', x: 395, z: -48 },
-      { label: '560 cm', x: -55, z: 280 },
-      { label: '420 cm', x: 210, z: 758 },
-      { label: '150 cm', x: -48, z: 655 },
-      { label: '358 cm', x: 611, z: 602 },
+      { label: `${bw} cm`, x: bw / 2, z: -60 },
+      { label: `${bd} cm`, x: -68, z: bd / 2 },
     ];
+    if (terrace) {
+      const tw = getRoomW(terrace);
+      const td = getRoomD(terrace);
+      dims.push({ label: `${tw} cm`, x: terrace.x + tw / 2, z: terrace.z + td + 42 });
+      dims.push({ label: `${td} cm`, x: terrace.x - 52, z: terrace.z + td / 2 });
+    }
     for (const dim of dims) {
       const el = document.createElement('div');
       el.className = 'dim-label';
@@ -563,21 +642,25 @@ export class Planner3D {
   _buildFixtures() {
     disposeObject(this.fixturesGroup);
     this.fixturesGroup.clear();
+    const capH = this.wallMode === 'cutaway' ? CUTAWAY_HEIGHT_CM : APARTMENT_META.ceilingHeight;
     for (const fix of FIXTURES) {
       const mat = makeMat(fix.color || '#d6d2c9', { roughness: 0.72 });
+      const elev = fix.elevation || 0;
+      const effH = fix.height >= APARTMENT_META.ceilingHeight - 5 ? Math.min(fix.height, capH) : fix.height;
+      if (elev >= capH && this.wallMode === 'cutaway') continue;
       const mesh = addBox(
         this.fixturesGroup,
         fix.width,
-        fix.height,
+        effH,
         fix.depth,
         fix.x,
-        (fix.elevation || 0) + fix.height / 2,
+        elev + effH / 2,
         fix.z,
         mat,
         true,
         true
       );
-      mesh.userData = { isFixture: true, label: fix.label };
+      mesh.userData = { isFixture: true, label: fix.name || fix.label || 'Fixture' };
     }
   }
 
@@ -592,20 +675,34 @@ export class Planner3D {
       const wall = WALLS.find((w) => w.id === door.wallId);
       if (!wall) continue;
       const rect = getWallRectCm(wall);
-      const y = 0.012;
+      const y = 0.014;
+
+      const mappedHinge = door.hinge === 'left' ? 'start' : door.hinge === 'right' ? 'end' : (door.hinge || 'start');
+      let dir = 1;
+      if (door.swingSide === 'positive') {
+        dir = 1;
+      } else if (door.swingSide === 'negative') {
+        dir = -1;
+      } else if (door.swingDir) {
+        // Infer natural swing direction from wall orientation & inward/outward
+        if (rect.isHoriz) {
+          dir = door.swingDir === 'inward' ? (rect.outward.z < 0 ? 1 : -1) : (rect.outward.z < 0 ? -1 : 1);
+        } else {
+          dir = door.swingDir === 'inward' ? 1 : -1;
+        }
+      }
 
       const leaves = door.doubleDoor
         ? [
             { startOffset: door.offset, width: door.width / 2, hinge: 'start' },
             { startOffset: door.offset + door.width / 2, width: door.width / 2, hinge: 'end' },
           ]
-        : [{ startOffset: door.offset, width: door.width, hinge: door.hinge }];
+        : [{ startOffset: door.offset, width: door.width, hinge: mappedHinge }];
 
       for (const leaf of leaves) {
         const s0 = rect.originS + leaf.startOffset;
         const s1 = s0 + leaf.width;
         const r = leaf.width * CM;
-        const dir = door.swingSide === 'positive' ? 1 : -1;
 
         let hx, hz, baseAngle, endAngle;
         if (rect.isHoriz) {
@@ -653,20 +750,26 @@ export class Planner3D {
     this.floorsGroup.clear();
 
     for (const r of ROOMS) {
-      const matId = this.state?.roomStyles?.[r.id]?.floorMaterial || r.floorMaterial || 'light_oak';
+      // Skip separate overlapping floor slab for dining sub-zone inside open-plan living area
+      if (r.id === 'dining') continue;
+
+      const rw = getRoomW(r);
+      const rd = getRoomD(r);
+      const matId = this.state?.roomStyles?.[r.id]?.floorMaterial || r.floorMaterial || 'oak_aqua';
       const tex = createFloorTexture(matId);
-      const tileScale = matId === 'gray_tile' ? 1.6 : 1.4;
-      tex.repeat.set((r.width * CM) / tileScale, (r.depth * CM) / tileScale);
+      const isTile = matId === 'gray_tile' || matId === 'tile_bath' || matId === 'tile_out';
+      const tileScale = isTile ? 1.6 : 1.4;
+      tex.repeat.set((rw * CM) / tileScale, (rd * CM) / tileScale);
 
       const mat = new THREE.MeshStandardMaterial({
         map: tex,
-        roughness: matId === 'gray_tile' ? 0.58 : 0.78,
+        roughness: isTile ? 0.58 : 0.78,
         metalness: 0.02,
       });
 
-      const geo = new THREE.BoxGeometry(r.width * CM, 0.014, r.depth * CM);
+      const geo = new THREE.BoxGeometry(rw * CM, 0.014, rd * CM);
       const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set((r.x + r.width / 2) * CM, -0.007, (r.z + r.depth / 2) * CM);
+      mesh.position.set((r.x + rw / 2) * CM, -0.007, (r.z + rd / 2) * CM);
       mesh.receiveShadow = true;
       mesh.userData = { isFloor: true, roomId: r.id };
       this.floorsGroup.add(mesh);
@@ -684,8 +787,9 @@ export class Planner3D {
     for (const wall of WALLS) {
       const group = new THREE.Group();
       const rect = getWallRectCm(wall);
-      const baseWallH = wall.isRailing ? wall.height : Math.min(wall.height, capHeight);
-      const wallColor = wall.isRailing ? '#ded9cf' : defaultWallColor;
+      const rail = isWallRailing(wall);
+      const baseWallH = rail ? wall.height : Math.min(wall.height, capHeight);
+      const wallColor = rail ? '#ded9cf' : defaultWallColor;
 
       const mat = makeMat(wallColor, {
         roughness: 0.9,
@@ -720,12 +824,14 @@ export class Planner3D {
       }
       for (const win of WINDOWS) {
         if (win.wallId === wall.id) {
+          const sill = win.sillHeight ?? 0;
+          const top = win.topHeight ?? (sill + (win.height ?? 140));
           openings.push({
             s0: rect.originS + win.offset,
             s1: rect.originS + win.offset + win.width,
-            bottom: win.sillHeight,
-            top: win.topHeight,
-            kind: 'window',
+            bottom: sill,
+            top,
+            kind: win.isTerraceDoor ? 'glass_door' : 'window',
           });
         }
       }
@@ -738,9 +844,9 @@ export class Planner3D {
         const midS = (sA + sB) / 2;
         const midY = (yBot + yTop) / 2;
         if (rect.isHoriz) {
-          addBox(group, segLen, segH, thick, midS, midY, thicknessCenter, m, !wall.isRailing, true);
+          addBox(group, segLen, segH, thick, midS, midY, thicknessCenter, m, !rail, true);
         } else {
-          addBox(group, thick, segH, segLen, thicknessCenter, midY, midS, m, !wall.isRailing, true);
+          addBox(group, thick, segH, segLen, thicknessCenter, midY, midS, m, !rail, true);
         }
       };
 
@@ -776,7 +882,7 @@ export class Planner3D {
       }
 
       // Thin crisp architectural cap strip on top edge of walls
-      if (!wall.isRailing) {
+      if (!rail) {
         const capMat = makeMat('#d4cfc6', { roughness: 0.9, transparent: true, opacity: 1 });
         addSegment(lengthStart, lengthEnd, baseWallH, baseWallH + 1.5, capMat, rect.thickness + 0.4);
       }
@@ -789,7 +895,11 @@ export class Planner3D {
         rect,
         cx: ((rect.minX + rect.maxX) / 2) * CM,
         cz: ((rect.minZ + rect.maxZ) / 2) * CM,
-        outward: new THREE.Vector3(-(wall.normalInward?.x || 0), 0, -(wall.normalInward?.z || 0)),
+        outward: new THREE.Vector3(
+          rect.outward?.x ?? -(wall.normalInward?.x || 0),
+          0,
+          rect.outward?.z ?? -(wall.normalInward?.z || 0)
+        ),
       });
     }
 
@@ -808,7 +918,7 @@ export class Planner3D {
     const center = new THREE.Vector3(this.bounds.cx * CM, 0, this.bounds.cz * CM);
 
     for (const entry of this.wallEntries) {
-      if (!entry.wall.isExterior || entry.wall.isRailing) {
+      if (!isWallExterior(entry.wall) || isWallRailing(entry.wall)) {
         entry.group.visible = true;
         continue;
       }
@@ -975,7 +1085,7 @@ export class Planner3D {
       this.controls2d.target.set(cx, 0, cz);
       this.controls2d.update();
     } else {
-      this.perspCamera.position.set(cx + 5.8, 7.2, cz + 8.4);
+      this.perspCamera.position.set(cx + 6.6, 8.6, cz + 10.4);
       this.controls3d.target.set(cx, 0.5, cz);
       this.controls3d.update();
     }
@@ -1167,7 +1277,7 @@ export class Planner3D {
     this.perspCamera.updateProjectionMatrix();
 
     // Size orthographic frustum nicely around the apartment footprint
-    const frustumH = 10.6;
+    const frustumH = 12.8;
     const frustumW = frustumH * aspect;
     this.orthoCamera.left = -frustumW / 2;
     this.orthoCamera.right = frustumW / 2;
@@ -1192,7 +1302,7 @@ export class Planner3D {
     // Crisp room labels
     const labelY = this.viewMode === '2d' ? 12 : 115;
     for (const { el, room } of this.roomLabelEls.values()) {
-      const p = this._projectToOverlay(room.x + room.width / 2, labelY, room.z + room.depth / 2);
+      const p = this._projectToOverlay(room.x + getRoomW(room) / 2, labelY, room.z + getRoomD(room) / 2);
       if (p.visible) {
         el.style.display = 'flex';
         el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
