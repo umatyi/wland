@@ -129,87 +129,33 @@ function getWallRectCm(wall) {
   const e = getWallEnd(wall);
   const isHoriz = Math.abs(e.z - s.z) <= Math.abs(e.x - s.x);
   const ext = isWallExterior(wall);
-  const rail = isWallRailing(wall);
   const t = wall.thickness || 12;
-
   const bw = APARTMENT_META.boundingWidth || 590;
   const bd = APARTMENT_META.boundingDepth || 785;
 
   if (isHoriz) {
     const xMinRaw = Math.min(s.x, e.x);
     const xMaxRaw = Math.max(s.x, e.x);
-    let minX = xMinRaw - (wall.extendStart || 0);
-    let maxX = xMaxRaw + (wall.extendEnd || 0);
-    let minZ = s.z;
-    let maxZ = s.z;
+    const minX = xMinRaw - (wall.extendStart || 0);
+    const maxX = xMaxRaw + (wall.extendEnd || 0);
+    const minZ = s.z - t / 2;
+    const maxZ = s.z + t / 2;
     let outward = { x: 0, z: 0 };
-
-    if (wall.side === 'north') {
-      minZ = s.z - t;
-      outward = { x: 0, z: -1 };
-    } else if (wall.side === 'south') {
-      maxZ = s.z + t;
-      outward = { x: 0, z: 1 };
-    } else if (ext && !rail) {
-      if (s.z <= 1) {
-        minZ = s.z - t;
-        minX -= 30;
-        maxX += 30;
-        outward = { x: 0, z: -1 };
-      } else if (s.z >= bd - 1) {
-        maxZ = s.z + t;
-        minX -= 30;
-        maxX += 30;
-        outward = { x: 0, z: 1 };
-      } else {
-        minZ = s.z - t / 2;
-        maxZ = s.z + t / 2;
-      }
-    } else if (rail) {
-      minZ = s.z - t / 2;
-      maxZ = s.z + t / 2;
-      outward = { x: 0, z: 1 };
-    } else {
-      minZ = s.z - t / 2;
-      maxZ = s.z + t / 2;
+    if (ext) {
+      outward = s.z < bd / 2 ? { x: 0, z: -1 } : { x: 0, z: 1 };
     }
-
     return { isHoriz: true, minX, maxX, minZ, maxZ, thickness: t, originS: xMinRaw, outward };
   } else {
     const zMinRaw = Math.min(s.z, e.z);
     const zMaxRaw = Math.max(s.z, e.z);
     const minZ = zMinRaw - (wall.extendStart || 0);
     const maxZ = zMaxRaw + (wall.extendEnd || 0);
-    let minX = s.x;
-    let maxX = s.x;
+    const minX = s.x - t / 2;
+    const maxX = s.x + t / 2;
     let outward = { x: 0, z: 0 };
-
-    if (wall.side === 'west') {
-      minX = s.x - t;
-      outward = { x: -1, z: 0 };
-    } else if (wall.side === 'east') {
-      maxX = s.x + t;
-      outward = { x: 1, z: 0 };
-    } else if (ext && !rail) {
-      if (s.x <= 1) {
-        minX = s.x - t;
-        outward = { x: -1, z: 0 };
-      } else if (s.x >= bw - 1) {
-        maxX = s.x + t;
-        outward = { x: 1, z: 0 };
-      } else {
-        minX = s.x - t / 2;
-        maxX = s.x + t / 2;
-      }
-    } else if (rail) {
-      minX = s.x - t / 2;
-      maxX = s.x + t / 2;
-      outward = s.x <= 1 ? { x: -1, z: 0 } : { x: 1, z: 0 };
-    } else {
-      minX = s.x - t / 2;
-      maxX = s.x + t / 2;
+    if (ext) {
+      outward = s.x < bw / 2 ? { x: -1, z: 0 } : { x: 1, z: 0 };
     }
-
     return { isHoriz: false, minX, maxX, minZ, maxZ, thickness: t, originS: zMinRaw, outward };
   }
 }
@@ -686,7 +632,11 @@ export class Planner3D {
       } else if (door.swingDir) {
         // Infer natural swing direction from wall orientation & inward/outward
         if (rect.isHoriz) {
-          dir = door.swingDir === 'inward' ? (rect.outward.z < 0 ? 1 : -1) : (rect.outward.z < 0 ? -1 : 1);
+          if (rect.outward.z === 0) {
+            dir = door.swingDir === 'inward' ? 1 : -1;
+          } else {
+            dir = door.swingDir === 'inward' ? (rect.outward.z < 0 ? 1 : -1) : (rect.outward.z < 0 ? -1 : 1);
+          }
         } else {
           dir = door.swingDir === 'inward' ? 1 : -1;
         }
@@ -831,7 +781,7 @@ export class Planner3D {
             s1: rect.originS + win.offset + win.width,
             bottom: sill,
             top,
-            kind: win.isTerraceDoor ? 'glass_door' : 'window',
+            kind: (win.isTerraceDoor || win.isFixedGlass) ? 'glass_door' : 'window',
           });
         }
       }
