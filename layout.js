@@ -138,8 +138,9 @@ export const WALLS = [
   { id: "w_south", x1: 0,   z1: 806, x2: 590, z2: 806, thickness: 42, height: 270, exterior: true },
 
   // Belső válaszfalak (10 cm)
-  { id: "w_kitch_entry", x1: 245, z1: 0,   x2: 245, z2: 170, thickness: 10, height: 270, exterior: false },
-  { id: "w_wet_west",    x1: 435, z1: 0,   x2: 435, z2: 348, thickness: 10, height: 270, exterior: false },
+  { id: "w_kitch_entry",        x1: 245, z1: 0,   x2: 245, z2: 170, thickness: 10, height: 270, exterior: false },
+  { id: "w_kitch_entry_return", x1: 245, z1: 165, x2: 310, z2: 165, thickness: 10, height: 270, exterior: false },
+  { id: "w_wet_west",           x1: 435, z1: 0,   x2: 435, z2: 348, thickness: 10, height: 270, exterior: false },
   { id: "w_wc_bath",     x1: 435, z1: 165, x2: 590, z2: 165, thickness: 10, height: 270, exterior: false },
   { id: "w_bath_bed",    x1: 325, z1: 348, x2: 590, z2: 348, thickness: 10, height: 270, exterior: false },
   { id: "w_mid_bedroom", x1: 325, z1: 348, x2: 325, z2: 785, thickness: 10, height: 270, exterior: false },
@@ -208,7 +209,7 @@ export const INITIAL_FURNITURE = [
   { id: "f_fridge",          name: "Hűtőgép (H)",                                                 width: 60,  depth: 60, height: 200, elevation: 0,  x: 30,  z: 200, rotationY: -90, color: "#e2e6ea", locked: false },
 
   // --- 01. Előtér (ám.a.s. 216 cm) ---
-  { id: "f_wardrobe_e", name: "Előszoba szekrény (max 201H)",  width: 55,  depth: 160, height: 201, elevation: 0, x: 278, z: 88,  rotationY: 0,   color: "#e2d5c1", locked: false },
+  { id: "f_wardrobe_e", name: "Előszoba szekrény (max 201H)",  width: 55,  depth: 158, height: 201, elevation: 0, x: 279, z: 80,  rotationY: 0,   color: "#e2d5c1", locked: false },
 
   // --- 03. Étkező (IKEA ÅLHULT fekete/barna, 120/170×80×75 cm) ---
   { id: "f_dining",     presetId: "alhult_table",  name: "IKEA ÅLHULT Étkezőasztal (120/170×80)", width: 120, depth: 80, height: 75, elevation: 0, x: 100, z: 305, rotationY: 0,   color: "#7d5a3e", locked: false, imageUrl: "./assets/ikea-alhult-dining.jpg", storeUrl: "https://www.ikea.com/hu/hu/p/alhult-meghosszabbithato-asztal-fekete-barna-20600789/", notes: "Fekete/barna kőris furnér, 120/170×80×75 cm bővíthető, 59 990 Ft (SKU 206.007.89)" },
