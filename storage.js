@@ -6,12 +6,13 @@
 import { APARTMENT_META, INITIAL_FURNITURE, ROOMS } from './layout.js';
 
 export const SCHEMA_VERSION = 1;
-const AUTOSAVE_KEY = 'woodland2_w2a0808_autosave_v9';
-const SLOTS_KEY = 'woodland2_w2a0808_slots_v9';
+const AUTOSAVE_KEY = 'woodland2_w2a0808_autosave_v10';
+const SLOTS_KEY = 'woodland2_w2a0808_slots_v10';
 
 function inferPresetId(item = {}) {
   if (typeof item.presetId === 'string' && item.presetId) return item.presetId;
   const s = `${item.id || ''} ${item.name || ''}`.toLowerCase();
+  if (s.includes('friheten')) return 'friheten_sofa';
   if (s.includes('ålhult') || s.includes('alhult')) return 'alhult_table';
   if (s.includes('léces') || s.includes('slatted')) return 'slatted_chair';
   if (s.includes('kitchen') || s.includes('konyhapult') || s.includes('counter')) return 'kitchen_counter';

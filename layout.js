@@ -217,12 +217,12 @@ export const INITIAL_FURNITURE = [
   { id: "f_d_chair_3",  presetId: "slatted_chair", name: "Étkezőszék (fekete léces)",              width: 45,  depth: 51, height: 95, elevation: 0, x: 70,  z: 354, rotationY: 180, color: "#242527", locked: false, imageUrl: "./assets/ikea-alhult-dining.jpg", notes: "Fekete magas léces háttámlás étkezőszék" },
   { id: "f_d_chair_4",  presetId: "slatted_chair", name: "Étkezőszék (fekete léces)",              width: 45,  depth: 51, height: 95, elevation: 0, x: 130, z: 354, rotationY: 180, color: "#242527", locked: false, imageUrl: "./assets/ikea-alhult-dining.jpg", notes: "Fekete magas léces háttámlás étkezőszék" },
 
-  // --- 06. Nappali ---
-  { id: "f_rug_living", name: "Nappali szőnyeg",               width: 220, depth: 160, height: 2,   elevation: 0, x: 165, z: 545, rotationY: 90,  color: "#dad4c8", locked: false },
-  { id: "f_sofa",       name: "3 személyes kanapé",            width: 220, depth: 94,  height: 82,  elevation: 0, x: 273, z: 545, rotationY: 90,  color: "#7c877c", locked: false },
-  { id: "f_coffee",     name: "Dohányzóasztal",                width: 90,  depth: 55,  height: 42,  elevation: 0, x: 155, z: 545, rotationY: 90,  color: "#c2a683", locked: false },
-  { id: "f_tv",         name: "TV állvány",                    width: 160, depth: 40,  height: 50,  elevation: 0, x: 20,  z: 545, rotationY: -90, color: "#ebe8e2", locked: false },
-  { id: "f_plant_liv",  name: "Szobanövény",                   width: 44,  depth: 44,  height: 135, elevation: 0, x: 285, z: 745, rotationY: 0,   color: "#637a5e", locked: false },
+  // --- 06. Nappali (IKEA FRIHETEN Faringe barna-narancssárga, 230×151×86 cm) ---
+  { id: "f_rug_living", name: "Nappali szőnyeg",                                        width: 220, depth: 160, height: 2,  elevation: 0, x: 165, z: 545, rotationY: 90,  color: "#dad4c8", locked: false },
+  { id: "f_sofa",       presetId: "friheten_sofa", name: "IKEA FRIHETEN Sarokkanapé (230×151)", width: 230, depth: 151, height: 86, elevation: 0, x: 244, z: 545, rotationY: 90, color: "#b56835", locked: false, imageUrl: "./assets/ikea-friheten-sofa.jpg", storeUrl: "https://www.ikea.com/hu/hu/cat/friheten-sorozat-20653/", notes: "Faringe barna-narancssárga, ágyazható tárolóval (140×204 cm fekvőfelület), 179 900 Ft. Megfordítható ottomán!" },
+  { id: "f_coffee",     name: "Dohányzóasztal",                                         width: 90,  depth: 55,  height: 42, elevation: 0, x: 120, z: 560, rotationY: 90,  color: "#c2a683", locked: false },
+  { id: "f_tv",         name: "TV állvány",                                             width: 160, depth: 40,  height: 50, elevation: 0, x: 20,  z: 545, rotationY: -90, color: "#ebe8e2", locked: false },
+  { id: "f_plant_liv",  name: "Szobanövény",                                            width: 44,  depth: 44,  height: 135, elevation: 0, x: 285, z: 745, rotationY: 0,  color: "#637a5e", locked: false },
 
   // --- 07. Szoba ---
   { id: "f_bed",        name: "Franciaágy (160×200)",          width: 170, depth: 205, height: 95,  elevation: 0, x: 488, z: 555, rotationY: 90,  color: "#d8d2c7", locked: false },

@@ -258,6 +258,60 @@ function buildFurnitureModel(item) {
         addBox(group, 4, legH, 4, sx * (w / 2 - 8), legH / 2, sz * (d / 2 - 8), woodLegMat);
       }
     }
+  } else if (preset === 'friheten_sofa') {
+    const legH = 5;
+    const armW = 13;
+    const backD = 16;
+    const seatH = 44 - legH;
+    const mainD = 88;
+    const chaiseW = 84;
+    const footMat = makeMat('#242527', { roughness: 0.55 });
+    const seamMat = makeMat('#8d4e24', { roughness: 0.85 });
+    const fabricMat = makeMat(baseColor || '#b56835', { roughness: 0.82, metalness: 0.01 });
+
+    // Back frame (full width, height 66 cm)
+    addBox(group, w, 66 - legH, backD, 0, legH + (66 - legH) / 2, -d / 2 + backD / 2, fabricMat);
+
+    // Main seat base (right side when facing sofa)
+    const mainW = w - chaiseW;
+    const mainCenterX = w / 2 - mainW / 2;
+    addBox(group, mainW - armW, seatH, mainD - backD, mainCenterX - armW / 2, legH + seatH / 2, -d / 2 + backD + (mainD - backD) / 2, fabricMat);
+    // Subtle pull-out drawer seam & straps hint on front of main section
+    addBox(group, mainW - armW - 4, 1.2, 0.8, mainCenterX - armW / 2, legH + seatH * 0.52, -d / 2 + mainD + 0.2, seamMat, false);
+
+    // Chaise longue (left side, full depth 151 cm)
+    const chaiseCenterX = -w / 2 + chaiseW / 2;
+    addBox(group, chaiseW, seatH, d - backD, chaiseCenterX, legH + seatH / 2, -d / 2 + backD + (d - backD) / 2, fabricMat);
+    // Slight seat division seam between chaise & main seat
+    addBox(group, 1.2, seatH + 0.4, mainD - backD, -w / 2 + chaiseW, legH + seatH / 2, -d / 2 + backD + (mainD - backD) / 2, seamMat, false);
+
+    // Left full-depth slim armrest (along chaise)
+    addBox(group, armW, 62 - legH, d, -w / 2 + armW / 2, legH + (62 - legH) / 2, 0, fabricMat);
+    // Right slim armrest (along main section)
+    addBox(group, armW, 62 - legH, mainD, w / 2 - armW / 2, legH + (62 - legH) / 2, -d / 2 + mainD / 2, fabricMat);
+
+    // 3 plump back cushions (up to 86 cm total height)
+    const innerSpan = w - armW * 2 - 4;
+    const cw = (innerSpan - 4) / 3;
+    for (let i = 0; i < 3; i++) {
+      const cx = -innerSpan / 2 + cw * (i + 0.5) + i * 2;
+      addBox(group, cw, 44, 18, cx, 42 + 22, -d / 2 + backD + 8, fabricMat);
+    }
+
+    // Dark cylindrical feet
+    const feet = [
+      [-w / 2 + 8, -d / 2 + 8],
+      [-w / 2 + 8, d / 2 - 8],
+      [-w / 2 + chaiseW - 8, d / 2 - 8],
+      [w / 2 - 8, -d / 2 + 8],
+      [w / 2 - 8, -d / 2 + mainD - 8],
+      [0, -d / 2 + mainD - 8],
+    ];
+    for (const [fx, fz] of feet) {
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, legH * CM, 10), footMat);
+      foot.position.set(fx * CM, (legH / 2) * CM, fz * CM);
+      group.add(foot);
+    }
   } else if (preset === 'armchair') {
     const legH = 12;
     const armW = 11;
