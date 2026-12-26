@@ -171,6 +171,12 @@ button:disabled {
   color: #fff;
 }
 
+.pill-btn.active:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: #fff;
+}
+
 .segmented {
   display: inline-flex;
   background: var(--bg-subtle);

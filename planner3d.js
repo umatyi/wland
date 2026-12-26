@@ -10,12 +10,23 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { APARTMENT_META, DOORS, FIXTURES, ROOMS, WALLS, WINDOWS } from './layout.js';
+import {
+  APARTMENT_META,
+  DOOR_STYLES,
+  DOORS,
+  FIXTURES,
+  ROOMS,
+  WALL_TILING,
+  WALLS,
+  WINDOWS,
+} from './layout.js';
+import { makeSurfaceMaterial } from './textures.js';
 
 const CM = 0.01;
 const BG_COLOR = 0xf4f3f0;
 const ACCENT_COLOR = 0x2c5f4f;
 const CUTAWAY_HEIGHT_CM = 120;
+const ALUMINUM_COLOR = 0xcfd3d6;
 
 const FLOOR_COLORS = {
   oak_aqua: { base: '#d8c3a5', plank: '#cbb18d', seam: '#b59870' },
@@ -391,6 +402,8 @@ export class Planner3D {
     this.bounds = getApartmentBoundsCm();
     this.viewMode = '3d';         // '3d' | '2d'
     this.wallMode = 'auto';       // 'full' | 'cutaway' | 'auto'
+    this.doorsOpen = false;       // false = closed, true = slightly open (30°)
+    this.showSwingArcs = true;    // faint red floor swing arcs
     this.snapToGrid = true;
     this.snapToWall = true;
     this.measureMode = false;
@@ -589,30 +602,142 @@ export class Planner3D {
     disposeObject(this.fixturesGroup);
     this.fixturesGroup.clear();
     const capH = this.wallMode === 'cutaway' ? CUTAWAY_HEIGHT_CM : APARTMENT_META.ceilingHeight;
+    const aluMat = makeMat(ALUMINUM_COLOR, { metalness: 0.78, roughness: 0.32 });
+
     for (const fix of FIXTURES) {
-      const mat = makeMat(fix.color || '#d6d2c9', { roughness: 0.72 });
       const elev = fix.elevation || 0;
       const effH = fix.height >= APARTMENT_META.ceilingHeight - 5 ? Math.min(fix.height, capH) : fix.height;
       if (elev >= capH && this.wallMode === 'cutaway') continue;
-      const mesh = addBox(
-        this.fixturesGroup,
-        fix.width,
-        effH,
-        fix.depth,
-        fix.x,
-        elev + effH / 2,
-        fix.z,
-        mat,
-        true,
-        true
-      );
-      mesh.userData = { isFixture: true, label: fix.name || fix.label || 'Fixture' };
+
+      const fg = new THREE.Group();
+      fg.position.set(fix.x * CM, elev * CM, fix.z * CM);
+
+      if (fix.id === 'fix_wc_shaft' && fix.tileMaterial) {
+        // White painted shaft above, Kaolin 30x60 tiling up to 120 cm + alu trim strip
+        const tileH = Math.min(fix.tileHeight || 120, effH);
+        const upperH = Math.max(0, effH - tileH);
+        const whiteMat = makeMat(APARTMENT_META.wallPaintColor || '#f7f6f2', { roughness: 0.9 });
+        if (upperH > 0.5) {
+          addBox(fg, fix.width, upperH, fix.depth, 0, tileH + upperH / 2, 0, whiteMat, true, true);
+        }
+        // Core box slightly inset inside tile planes
+        addBox(fg, fix.width - 0.6, tileH, fix.depth - 0.6, 0, tileH / 2, 0, whiteMat, true, true);
+        // Exposed west face
+        const matW = makeSurfaceMaterial(fix.tileMaterial, fix.depth, tileH);
+        const pw = new THREE.Mesh(new THREE.PlaneGeometry(fix.depth * CM, tileH * CM), matW);
+        pw.rotation.y = -Math.PI / 2;
+        pw.position.set((-fix.width / 2 - 0.1) * CM, (tileH / 2) * CM, 0);
+        pw.receiveShadow = true;
+        fg.add(pw);
+        // Exposed south face
+        const matS = makeSurfaceMaterial(fix.tileMaterial, fix.width, tileH);
+        const ps = new THREE.Mesh(new THREE.PlaneGeometry(fix.width * CM, tileH * CM), matS);
+        ps.position.set(0, (tileH / 2) * CM, (fix.depth / 2 + 0.1) * CM);
+        ps.receiveShadow = true;
+        fg.add(ps);
+        // Aluminum trim strips at tileH
+        if (tileH < effH + 0.5) {
+          addBox(fg, 0.9, 0.8, fix.depth + 0.6, -fix.width / 2 - 0.1, tileH, 0, aluMat, false, false);
+          addBox(fg, fix.width + 0.6, 0.8, 0.9, 0, tileH, fix.depth / 2 + 0.1, aluMat, false, false);
+        }
+      } else if (fix.id === 'fix_wc_cistern' && fix.tileMaterial) {
+        // Ash 30x60 tiled cistern wall (front face & top surface) + alu edge trim
+        const baseMat = makeMat(fix.color || '#b5a695', { roughness: 0.76 });
+        addBox(fg, fix.width, effH, fix.depth, 0, effH / 2, 0, baseMat, true, true);
+        // Front (west) Ash tile plane
+        const matF = makeSurfaceMaterial(fix.tileMaterial, fix.depth, effH);
+        const pf = new THREE.Mesh(new THREE.PlaneGeometry(fix.depth * CM, effH * CM), matF);
+        pf.rotation.y = -Math.PI / 2;
+        pf.position.set((-fix.width / 2 - 0.15) * CM, (effH / 2) * CM, 0);
+        pf.receiveShadow = true;
+        fg.add(pf);
+        // Top Ash tile surface
+        const matTop = makeSurfaceMaterial(fix.tileMaterial, fix.width, fix.depth);
+        const pt = new THREE.Mesh(new THREE.PlaneGeometry(fix.width * CM, fix.depth * CM), matTop);
+        pt.rotation.x = -Math.PI / 2;
+        pt.position.set(0, (effH + 0.15) * CM, 0);
+        pt.receiveShadow = true;
+        fg.add(pt);
+        // Matte aluminum trim strip along front-top edge
+        addBox(fg, 0.9, 0.8, fix.depth + 0.4, -fix.width / 2 - 0.1, effH + 0.1, 0, aluMat, false, false);
+      } else if (fix.id === 'fix_tub' && fix.apronMaterial) {
+        // White acrylic bathtub rim/interior + Kaolin 30x60 tiled front apron
+        const tubMat = makeMat('#ffffff', { roughness: 0.2, metalness: 0.04 });
+        const innerMat = makeMat('#edf2f4', { roughness: 0.18 });
+        // Base outer shell
+        addBox(fg, fix.width, effH, fix.depth, 0, effH / 2, 0, tubMat, true, true);
+        // Recessed basin hint on top
+        addBox(fg, fix.width - 14, 1.5, fix.depth - 16, 0, effH + 0.1, 0, innerMat, false, true);
+        // Kaolin tiled front (west) apron
+        const apronMat = makeSurfaceMaterial(fix.apronMaterial, fix.depth, effH);
+        const apron = new THREE.Mesh(new THREE.PlaneGeometry(fix.depth * CM, effH * CM), apronMat);
+        apron.rotation.y = -Math.PI / 2;
+        apron.position.set((-fix.width / 2 - 0.2) * CM, (effH / 2) * CM, 0);
+        apron.receiveShadow = true;
+        fg.add(apron);
+        // Subtle alu trim under tub lip
+        addBox(fg, 0.9, 0.7, fix.depth + 0.3, -fix.width / 2 - 0.15, effH - 2.5, 0, aluMat, false, false);
+      } else if (fix.id === 'fix_rad') {
+        // Realistic white ladder towel radiator
+        const radMat = makeMat('#f8f9fa', { roughness: 0.35, metalness: 0.15 });
+        addBox(fg, 3, effH, 3, -fix.width / 2 + 3, effH / 2, 0, radMat, true, false);
+        addBox(fg, 3, effH, 3, fix.width / 2 - 3, effH / 2, 0, radMat, true, false);
+        const barCount = 8;
+        for (let i = 0; i < barCount; i++) {
+          const by = 8 + (i / (barCount - 1)) * (effH - 16);
+          addBox(fg, fix.width - 4, 2.2, 2.2, 0, by, 1.5, radMat, true, false);
+        }
+      } else if (fix.id === 'fix_wc') {
+        // Wall-hung ceramic WC bowl silhouette
+        const wcMat = makeMat('#ffffff', { roughness: 0.18, metalness: 0.04 });
+        addBox(fg, fix.width * 0.55, effH * 0.78, fix.depth * 0.88, fix.width * 0.22, effH * 0.42, 0, wcMat, true, true);
+        const bowlGeo = new THREE.CylinderGeometry((fix.depth * 0.48) * CM, (fix.depth * 0.34) * CM, (effH * 0.78) * CM, 18);
+        const bowl = new THREE.Mesh(bowlGeo, wcMat);
+        bowl.position.set((-fix.width * 0.12) * CM, (effH * 0.42) * CM, 0);
+        bowl.castShadow = true;
+        bowl.receiveShadow = true;
+        fg.add(bowl);
+        // Subtle closed seat lid
+        const lidGeo = new THREE.CylinderGeometry((fix.depth * 0.49) * CM, (fix.depth * 0.49) * CM, 0.025, 18);
+        const lid = new THREE.Mesh(lidGeo, wcMat);
+        lid.position.set((-fix.width * 0.06) * CM, (effH * 0.86) * CM, 0);
+        fg.add(lid);
+      } else if (fix.id === 'fix_bath_sink') {
+        // Vanity cabinet + thin ceramic top basin
+        const cabMat = makeMat('#f2efe9', { roughness: 0.6 });
+        const topMat = makeMat('#ffffff', { roughness: 0.2 });
+        addBox(fg, fix.width, effH - 8, fix.depth - 2, 0, (effH - 8) / 2, 1, cabMat, true, true);
+        addBox(fg, fix.width + 2, 8, fix.depth, 0, effH - 4, 0, topMat, true, true);
+        addBox(fg, fix.width * 0.72, 1.5, fix.depth * 0.6, 0, effH + 0.1, 0, makeMat('#e6ebed', { roughness: 0.18 }), false, true);
+      } else {
+        const mat = makeMat(fix.color || '#d6d2c9', { roughness: 0.72 });
+        addBox(fg, fix.width, effH, fix.depth, 0, effH / 2, 0, mat, true, true);
+      }
+
+      fg.userData = { isFixture: true, label: fix.name || fix.label || 'Fixture' };
+      this.fixturesGroup.add(fg);
+    }
+
+    // Matte aluminum doorway floor transition strips (bathroom & WC thresholds)
+    for (const door of DOORS) {
+      if (door.id !== 'd_bath' && door.id !== 'd_wc') continue;
+      const wall = WALLS.find((w) => w.id === door.wallId);
+      if (!wall) continue;
+      const rect = getWallRectCm(wall);
+      const midS = rect.originS + door.offset + door.width / 2;
+      const stripMat = makeMat(ALUMINUM_COLOR, { metalness: 0.8, roughness: 0.3 });
+      if (rect.isHoriz) {
+        addBox(this.fixturesGroup, door.width, 0.5, 3.6, midS, 0.25, (rect.minZ + rect.maxZ) / 2, stripMat, false, true);
+      } else {
+        addBox(this.fixturesGroup, 3.6, 0.5, door.width, (rect.minX + rect.maxX) / 2, 0.25, midS, stripMat, false, true);
+      }
     }
   }
 
   _buildDoorSwingArcs() {
     disposeObject(this.doorsArcsGroup);
     this.doorsArcsGroup.clear();
+    this.doorsArcsGroup.visible = this.showSwingArcs;
 
     const arcMat = new THREE.LineBasicMaterial({ color: 0xc95f55, transparent: true, opacity: 0.58 });
     const leafMat = new THREE.LineBasicMaterial({ color: 0xb84a40, transparent: true, opacity: 0.72 });
@@ -630,7 +755,6 @@ export class Planner3D {
       } else if (door.swingSide === 'negative') {
         dir = -1;
       } else if (door.swingDir) {
-        // Infer natural swing direction from wall orientation & inward/outward
         if (rect.isHoriz) {
           if (rect.outward.z === 0) {
             dir = door.swingDir === 'inward' ? 1 : -1;
@@ -700,30 +824,307 @@ export class Planner3D {
     this.floorsGroup.clear();
 
     for (const r of ROOMS) {
-      // Skip separate overlapping floor slab for dining sub-zone inside open-plan living area
-      if (r.id === 'dining') continue;
-
       const rw = getRoomW(r);
       const rd = getRoomD(r);
-      const matId = this.state?.roomStyles?.[r.id]?.floorMaterial || r.floorMaterial || 'oak_aqua';
-      const tex = createFloorTexture(matId);
-      const isTile = matId === 'gray_tile' || matId === 'tile_bath' || matId === 'tile_out';
-      const tileScale = isTile ? 1.6 : 1.4;
-      tex.repeat.set((rw * CM) / tileScale, (rd * CM) / tileScale);
+      const matId = this.state?.roomStyles?.[r.id]?.floorMaterial || r.floorMaterial || 'velence_tolgy';
 
-      const mat = new THREE.MeshStandardMaterial({
-        map: tex,
-        roughness: isTile ? 0.58 : 0.78,
-        metalness: 0.02,
+      // PlaneGeometry with exact world-cm repeat so 138x19.1 planks run North-South (+Z)
+      const mat = makeSurfaceMaterial(matId, rw, rd, {
+        offsetU: (r.x % 76.4) / 76.4,
+        offsetV: (r.z % 276) / 276,
       });
 
-      const geo = new THREE.BoxGeometry(rw * CM, 0.014, rd * CM);
+      const geo = new THREE.PlaneGeometry(rw * CM, rd * CM);
       const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set((r.x + rw / 2) * CM, -0.007, (r.z + rd / 2) * CM);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set((r.x + rw / 2) * CM, 0.001, (r.z + rd / 2) * CM);
       mesh.receiveShadow = true;
       mesh.userData = { isFloor: true, roomId: r.id };
       this.floorsGroup.add(mesh);
     }
+  }
+
+  _findParentWallForTile(panel) {
+    if (panel.id === 'tile_wc_east') return 'w_east';
+    const isVert = Math.abs(panel.x2 - panel.x1) < Math.abs(panel.z2 - panel.z1);
+    const px = (panel.x1 + panel.x2) / 2;
+    const pz = (panel.z1 + panel.z2) / 2;
+    let bestId = null;
+    let bestDist = Infinity;
+
+    for (const wall of WALLS) {
+      const r = getWallRectCm(wall);
+      if (isVert && r.isHoriz) continue;
+      if (!isVert && !r.isHoriz) continue;
+      if (isVert) {
+        const cx = (r.minX + r.maxX) / 2;
+        if (pz < r.minZ - 20 || pz > r.maxZ + 20) continue;
+        const dist = Math.abs(px - cx);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestId = wall.id;
+        }
+      } else {
+        const cz = (r.minZ + r.maxZ) / 2;
+        if (px < r.minX - 20 || px > r.maxX + 20) continue;
+        const dist = Math.abs(pz - cz);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestId = wall.id;
+        }
+      }
+    }
+    return bestId;
+  }
+
+  _addBaseboardsToWall(group, wall, rect, openings) {
+    const bbH = APARTMENT_META.baseboardHeight || 8.5;
+    const bbThick = 1.4;
+    const bbMat = makeMat('#b89a74', { roughness: 0.62, metalness: 0.02 });
+    const lengthStart = rect.isHoriz ? rect.minX : rect.minZ;
+    const lengthEnd = rect.isHoriz ? rect.maxX : rect.maxZ;
+
+    // Gather non-opening spans along the wall
+    const spans = [];
+    let cursor = lengthStart;
+    for (const op of openings) {
+      if (op.bottom <= 2) {
+        if (op.s0 > cursor + 1) spans.push([cursor, op.s0]);
+        cursor = Math.max(cursor, op.s1);
+      }
+    }
+    if (cursor < lengthEnd - 1) spans.push([cursor, lengthEnd]);
+
+    // Helper: check if a sample point sits inside a room with baseboard: true
+    const hasBaseboardAt = (xCm, zCm) => {
+      for (const r of ROOMS) {
+        if (!r.baseboard) continue;
+        if (xCm >= r.x - 1 && xCm <= r.x + getRoomW(r) + 1 && zCm >= r.z - 1 && zCm <= r.z + getRoomD(r) + 1) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const probe = 6; // cm inward probe distance
+    for (const [sA, sB] of spans) {
+      const segLen = sB - sA;
+      if (segLen < 4) continue;
+      const midS = (sA + sB) / 2;
+
+      if (rect.isHoriz) {
+        // North side (-Z face)
+        if (hasBaseboardAt(midS, rect.minZ - probe)) {
+          addBox(group, segLen, bbH, bbThick, midS, bbH / 2, rect.minZ - bbThick / 2 - 0.1, bbMat, false, true);
+        }
+        // South side (+Z face)
+        if (hasBaseboardAt(midS, rect.maxZ + probe)) {
+          addBox(group, segLen, bbH, bbThick, midS, bbH / 2, rect.maxZ + bbThick / 2 + 0.1, bbMat, false, true);
+        }
+      } else {
+        // West side (-X face)
+        if (hasBaseboardAt(rect.minX - probe, midS)) {
+          addBox(group, bbThick, bbH, segLen, rect.minX - bbThick / 2 - 0.1, bbH / 2, midS, bbMat, false, true);
+        }
+        // East side (+X face)
+        if (hasBaseboardAt(rect.maxX + probe, midS)) {
+          addBox(group, bbThick, bbH, segLen, rect.maxX + bbThick / 2 + 0.1, bbH / 2, midS, bbMat, false, true);
+        }
+      }
+    }
+  }
+
+  _addDoorAssembly(group, door, rect, capHeight) {
+    const style = DOOR_STYLES?.[door.style] || DOOR_STYLES?.kashmir_cpl || {};
+    const visH = Math.min(door.height, capHeight);
+    if (visH <= 4) return;
+
+    const s0 = rect.originS + door.offset;
+    const s1 = s0 + door.width;
+    const midS = (s0 + s1) / 2;
+    const thicknessCenter = rect.isHoriz ? (rect.minZ + rect.maxZ) / 2 : (rect.minX + rect.maxX) / 2;
+
+    const isGlass = Boolean(door.isGlass || door.style === 'terrace_glass');
+    const frameDepth = Math.max(rect.thickness + 1.5, style.frameDepthCm || (isGlass ? 8 : 14.5));
+    const trimW = isGlass ? 5.0 : (style.frameTrimWidthCm || 6.5);
+    const trimThick = 1.6;
+    const frameMat = makeMat(style.frameColor || (isGlass ? '#4b4f54' : '#beb4a7'), {
+      roughness: isGlass ? 0.42 : 0.58,
+      metalness: isGlass ? 0.25 : 0.04,
+    });
+
+    const addWallAlignedBox = (lenS, h, dT, posS, posY, posT, m) => {
+      if (rect.isHoriz) addBox(group, lenS, h, dT, posS, posY, posT, m, true, true);
+      else addBox(group, dT, h, lenS, posT, posY, posS, m, true, true);
+    };
+
+    // Wrap-around door frame jambs (átfogó tok)
+    const jambT = 2.6;
+    addWallAlignedBox(jambT, visH, frameDepth, s0 + jambT / 2, visH / 2, thicknessCenter, frameMat);
+    addWallAlignedBox(jambT, visH, frameDepth, s1 - jambT / 2, visH / 2, thicknessCenter, frameMat);
+    if (visH >= door.height - 1) {
+      addWallAlignedBox(door.width, jambT, frameDepth, midS, door.height - jambT / 2, thicknessCenter, frameMat);
+    }
+
+    // Exterior & interior flat casing trims (6.5 cm)
+    if (!isGlass) {
+      for (const side of [-1, 1]) {
+        const trimPosT = thicknessCenter + side * (rect.thickness / 2 + trimThick / 2);
+        addWallAlignedBox(trimW, visH, trimThick, s0 + 0.5, visH / 2, trimPosT, frameMat);
+        addWallAlignedBox(trimW, visH, trimThick, s1 - 0.5, visH / 2, trimPosT, frameMat);
+        if (visH >= door.height - 1) {
+          addWallAlignedBox(door.width + trimW * 1.15, trimW, trimThick, midS, door.height + trimW / 2 - 2.2, trimPosT, frameMat);
+        }
+      }
+    }
+
+    // Determine exact hinge side & swing sign
+    const mappedHinge = door.hinge === 'left' ? 'start' : door.hinge === 'right' ? 'end' : (door.hinge || 'start');
+    let dir = 1;
+    if (door.swingDir) {
+      if (rect.isHoriz) {
+        if (rect.outward.z === 0) dir = door.swingDir === 'inward' ? 1 : -1;
+        else dir = door.swingDir === 'inward' ? (rect.outward.z < 0 ? 1 : -1) : (rect.outward.z < 0 ? -1 : 1);
+      } else {
+        dir = door.swingDir === 'inward' ? 1 : -1;
+      }
+    }
+
+    const leafW = door.width - jambT * 2 + 1;
+    const leafH = Math.max(4, visH - (visH >= door.height - 1 ? 2.2 : 0));
+    const leafThick = 4.0;
+
+    // Hinge pivot placed at exact opening edge
+    const pivot = new THREE.Group();
+    const hingeS = mappedHinge === 'start' ? (s0 + jambT - 0.5) : (s1 - jambT + 0.5);
+    const hingeT = thicknessCenter + dir * (isGlass ? 0 : 1.5);
+    if (rect.isHoriz) {
+      pivot.position.set(hingeS * CM, 0, hingeT * CM);
+    } else {
+      pivot.position.set(hingeT * CM, 0, hingeS * CM);
+    }
+
+    // Local axis: leaf extends along +X (or -X if right-hinged) when horizontal, +Z/-Z when vertical
+    const spanSign = mappedHinge === 'start' ? 1 : -1;
+
+    if (this.doorsOpen) {
+      const openAngle = Math.PI / 6; // 30° open
+      if (rect.isHoriz) {
+        pivot.rotation.y = spanSign * -dir * openAngle;
+      } else {
+        pivot.rotation.y = spanSign * dir * openAngle;
+      }
+    }
+
+    const leafLocalX = rect.isHoriz ? spanSign * (leafW / 2) : 0;
+    const leafLocalZ = rect.isHoriz ? 0 : spanSign * (leafW / 2);
+
+    if (isGlass) {
+      // Anthracite sash frame + semi-transparent architectural glass pane
+      const sashW = 5.5;
+      if (rect.isHoriz) {
+        addBox(pivot, sashW, leafH, 5.2, spanSign * sashW / 2, leafH / 2, 0, frameMat, true, false);
+        addBox(pivot, sashW, leafH, 5.2, spanSign * (leafW - sashW / 2), leafH / 2, 0, frameMat, true, false);
+        addBox(pivot, leafW, sashW, 5.2, leafLocalX, sashW / 2, 0, frameMat, true, false);
+        if (visH >= door.height - 1) {
+          addBox(pivot, leafW, sashW, 5.2, leafLocalX, leafH - sashW / 2, 0, frameMat, true, false);
+        }
+      }
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: style.glassColor || '#d9ecf5',
+        roughness: 0.08,
+        metalness: 0.12,
+        transparent: true,
+        opacity: style.glassOpacity ?? 0.28,
+        side: THREE.DoubleSide,
+      });
+      const gH = Math.max(4, leafH - sashW * (visH >= door.height - 1 ? 2 : 1));
+      const gY = sashW + gH / 2;
+      if (rect.isHoriz) {
+        addBox(pivot, Math.max(4, leafW - sashW * 2), gH, 1.4, leafLocalX, gY, 0, glassMat, false, false);
+      }
+      // Interior terrace door handle
+      if (visH > 110) {
+        const hMat = makeMat(style.handleColor || '#cfd3d7', { metalness: 0.85, roughness: 0.25 });
+        const hx = spanSign * (leafW - 3.6);
+        const sideSign = rect.outward.z > 0 ? -1 : 1;
+        addBox(pivot, 2.8, 13, 1.4, hx, 102, sideSign * 3.1, hMat, false, false);
+        addBox(pivot, 11 * -spanSign, 1.6, 1.5, hx - spanSign * 4.5, 102, sideSign * 4.8, hMat, false, false);
+      }
+    } else {
+      // Solid 4 cm Kashmir Premium / security door leaf
+      const leafMat = makeMat(style.color || '#c5bcb0', {
+        roughness: style.leafRoughness ?? 0.55,
+        metalness: 0.02,
+      });
+      if (rect.isHoriz) {
+        addBox(pivot, leafW, leafH, leafThick, leafLocalX, leafH / 2, 0, leafMat, true, true);
+      } else {
+        addBox(pivot, leafThick, leafH, leafW, 0, leafH / 2, leafLocalZ, leafMat, true, true);
+      }
+
+      // Maestro Thema Pro inox lever handle + round rosette + keyhole rosette on BOTH sides
+      if (visH > 108) {
+        const inoxMat = makeMat(style.handleColor || '#d6d9dc', {
+          metalness: style.handleMetalness ?? 0.85,
+          roughness: style.handleRoughness ?? 0.25,
+        });
+        const keySlotMat = makeMat('#2f3134', { roughness: 0.6 });
+        const handleOff = leafW - 7.5;
+
+        for (const side of [-1, 1]) {
+          const hg = new THREE.Group();
+          const hY = 102 * CM;
+          const kY = 92 * CM;
+
+          if (rect.isHoriz) {
+            hg.position.set(spanSign * handleOff * CM, 0, side * (leafThick / 2 + 0.15) * CM);
+            // Rosette
+            const rosGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.01, 16);
+            rosGeo.rotateX(Math.PI / 2);
+            const ros = new THREE.Mesh(rosGeo, inoxMat);
+            ros.position.y = hY;
+            hg.add(ros);
+            // Keyhole rosette
+            const kRos = new THREE.Mesh(rosGeo.clone(), inoxMat);
+            kRos.position.y = kY;
+            hg.add(kRos);
+            const slot = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.022, 0.014), keySlotMat);
+            slot.position.set(0, kY, side * 0.002);
+            hg.add(slot);
+            // Neck + brushed steel lever pointing toward hinge
+            const neck = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, 0.045), inoxMat);
+            neck.position.set(0, hY, side * 0.024);
+            hg.add(neck);
+            const lever = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.015, 0.016), inoxMat);
+            lever.position.set(-spanSign * 0.056, hY, side * 0.046);
+            hg.add(lever);
+          } else {
+            hg.position.set(side * (leafThick / 2 + 0.15) * CM, 0, spanSign * handleOff * CM);
+            const rosGeo = new THREE.CylinderGeometry(0.026, 0.026, 0.01, 16);
+            rosGeo.rotateZ(Math.PI / 2);
+            const ros = new THREE.Mesh(rosGeo, inoxMat);
+            ros.position.y = hY;
+            hg.add(ros);
+            const kRos = new THREE.Mesh(rosGeo.clone(), inoxMat);
+            kRos.position.y = kY;
+            hg.add(kRos);
+            const slot = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.022, 0.008), keySlotMat);
+            slot.position.set(side * 0.002, kY, 0);
+            hg.add(slot);
+            const neck = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.016, 0.016), inoxMat);
+            neck.position.set(side * 0.024, hY, 0);
+            hg.add(neck);
+            const lever = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.015, 0.125), inoxMat);
+            lever.position.set(side * 0.046, hY, -spanSign * 0.056);
+            hg.add(lever);
+          }
+          pivot.add(hg);
+        }
+      }
+    }
+
+    group.add(pivot);
   }
 
   _rebuildWalls() {
@@ -731,8 +1132,18 @@ export class Planner3D {
     this.wallsGroup.clear();
     this.wallEntries = [];
 
-    const defaultWallColor = this.state?.wallColor || '#ebe7e0';
+    const defaultWallColor = this.state?.wallColor || APARTMENT_META.wallPaintColor || '#f7f6f2';
     const capHeight = this.wallMode === 'cutaway' ? CUTAWAY_HEIGHT_CM : APARTMENT_META.ceilingHeight;
+    const aluMat = makeMat(ALUMINUM_COLOR, { metalness: 0.78, roughness: 0.32 });
+
+    // Pre-assign WALL_TILING panels to parent walls so Auto-Hide & Cutaway hide tiles cleanly
+    const tilesByWall = new Map();
+    for (const panel of WALL_TILING || []) {
+      const pid = this._findParentWallForTile(panel);
+      if (!pid) continue;
+      if (!tilesByWall.has(pid)) tilesByWall.set(pid, []);
+      tilesByWall.get(pid).push(panel);
+    }
 
     for (const wall of WALLS) {
       const group = new THREE.Group();
@@ -746,14 +1157,15 @@ export class Planner3D {
         transparent: true,
         opacity: 1,
       });
-      const glassMat = makeMat('#cbe0e5', {
-        roughness: 0.12,
-        metalness: 0.1,
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: '#d9ecf5',
+        roughness: 0.08,
+        metalness: 0.12,
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.28,
         side: THREE.DoubleSide,
       });
-      const frameMat = makeMat('#5a5a56', { roughness: 0.45, metalness: 0.3 });
+      const frameMat = makeMat('#4b4f54', { roughness: 0.42, metalness: 0.28 });
 
       const lengthStart = rect.isHoriz ? rect.minX : rect.minZ;
       const lengthEnd = rect.isHoriz ? rect.maxX : rect.maxZ;
@@ -761,8 +1173,10 @@ export class Planner3D {
 
       // Gather openings belonging to this wall
       const openings = [];
+      const wallDoors = [];
       for (const d of DOORS) {
         if (d.wallId === wall.id) {
+          wallDoors.push(d);
           openings.push({
             s0: rect.originS + d.offset,
             s1: rect.originS + d.offset + d.width,
@@ -781,7 +1195,7 @@ export class Planner3D {
             s1: rect.originS + win.offset + win.width,
             bottom: sill,
             top,
-            kind: (win.isTerraceDoor || win.isFixedGlass) ? 'glass_door' : 'window',
+            kind: (win.isTerraceDoor || win.isFixedGlass) ? 'fixed_glass' : 'window',
           });
         }
       }
@@ -813,22 +1227,80 @@ export class Planner3D {
         if (baseWallH > op.top) {
           addSegment(op.s0, op.s1, op.top, baseWallH, mat);
         }
-        // Glazing & crisp thin frame for windows / glass doors
+        // Fixed glass walls & windows (anthracite frame + reflective glass)
         const visTop = Math.min(op.top, baseWallH);
-        if ((op.kind === 'window' || op.kind === 'glass_door') && visTop > op.bottom + 2) {
-          addSegment(op.s0, op.s1, op.bottom, visTop, glassMat, 3);
-          addSegment(op.s0, op.s1, op.bottom, op.bottom + 3, frameMat, 6);
+        if ((op.kind === 'window' || op.kind === 'fixed_glass') && visTop > op.bottom + 2) {
+          addSegment(op.s0, op.s1, op.bottom, visTop, glassMat, 2.2);
+          addSegment(op.s0, op.s1, op.bottom, op.bottom + 4.5, frameMat, 7.5);
           if (visTop >= op.top - 1) {
-            addSegment(op.s0, op.s1, op.top - 3, op.top, frameMat, 6);
+            addSegment(op.s0, op.s1, op.top - 4.5, op.top, frameMat, 7.5);
           }
-          addSegment(op.s0, op.s0 + 3, op.bottom, visTop, frameMat, 6);
-          addSegment(op.s1 - 3, op.s1, op.bottom, visTop, frameMat, 6);
+          addSegment(op.s0, op.s0 + 4.5, op.bottom, visTop, frameMat, 7.5);
+          addSegment(op.s1 - 4.5, op.s1, op.bottom, visTop, frameMat, 7.5);
         }
         cursor = Math.max(cursor, op.s1);
       }
 
       if (cursor < lengthEnd) {
         addSegment(cursor, lengthEnd, 0, baseWallH, mat);
+      }
+
+      // Render detailed 3D doors (wrap-around frame + hinged leaf + handles)
+      for (const d of wallDoors) {
+        this._addDoorAssembly(group, d, rect, baseWallH);
+      }
+
+      // Render matching 8.5 cm oak baseboards (szegőléc) on interior faces
+      if (!rail) {
+        this._addBaseboardsToWall(group, wall, rect, openings);
+      }
+
+      // Render wet-room wall tiling panels belonging to this wall
+      const panelList = tilesByWall.get(wall.id) || [];
+      for (const panel of panelList) {
+        const isVert = Math.abs(panel.x2 - panel.x1) < Math.abs(panel.z2 - panel.z1);
+        const pStart = isVert ? Math.min(panel.z1, panel.z2) : Math.min(panel.x1, panel.x2);
+        const pEnd = isVert ? Math.max(panel.z1, panel.z2) : Math.max(panel.x1, panel.x2);
+        const tileH = Math.min(panel.height || 120, baseWallH);
+        if (tileH <= 1) continue;
+
+        // Split tile panel around any door openings on this wall
+        const tSpans = [];
+        let tc = pStart;
+        for (const op of openings) {
+          if (op.bottom <= 2 && op.s1 > tc && op.s0 < pEnd) {
+            if (op.s0 > tc + 1) tSpans.push([tc, Math.min(op.s0, pEnd)]);
+            tc = Math.max(tc, op.s1);
+          }
+        }
+        if (tc < pEnd - 1) tSpans.push([tc, pEnd]);
+
+        for (const [ts0, ts1] of tSpans) {
+          const spanLen = ts1 - ts0;
+          const midS = (ts0 + ts1) / 2;
+          const tMat = makeSurfaceMaterial(panel.material, spanLen, tileH);
+          const geo = new THREE.PlaneGeometry(spanLen * CM, tileH * CM);
+          const mesh = new THREE.Mesh(geo, tMat);
+          mesh.receiveShadow = true;
+
+          if (panel.normal === '-x') {
+            mesh.rotation.y = -Math.PI / 2;
+            mesh.position.set((panel.x1 - 0.15) * CM, (tileH / 2) * CM, midS * CM);
+            addBox(group, 0.9, 0.8, spanLen, panel.x1 - 0.2, tileH, midS, aluMat, false, false);
+          } else if (panel.normal === '+x') {
+            mesh.rotation.y = Math.PI / 2;
+            mesh.position.set((panel.x1 + 0.15) * CM, (tileH / 2) * CM, midS * CM);
+            addBox(group, 0.9, 0.8, spanLen, panel.x1 + 0.2, tileH, midS, aluMat, false, false);
+          } else if (panel.normal === '+z') {
+            mesh.position.set(midS * CM, (tileH / 2) * CM, (panel.z1 + 0.15) * CM);
+            addBox(group, spanLen, 0.8, 0.9, midS, tileH, panel.z1 + 0.2, aluMat, false, false);
+          } else {
+            mesh.rotation.y = Math.PI;
+            mesh.position.set(midS * CM, (tileH / 2) * CM, (panel.z1 - 0.15) * CM);
+            addBox(group, spanLen, 0.8, 0.9, midS, tileH, panel.z1 - 0.2, aluMat, false, false);
+          }
+          group.add(mesh);
+        }
       }
 
       // Thin crisp architectural cap strip on top edge of walls
@@ -1000,6 +1472,16 @@ export class Planner3D {
     this.wallMode = mode;
     this._rebuildWalls();
     this._buildFixtures();
+  }
+
+  setDoorsOpen(isOpen) {
+    this.doorsOpen = Boolean(isOpen);
+    this._rebuildWalls();
+  }
+
+  setShowSwingArcs(show) {
+    this.showSwingArcs = Boolean(show);
+    this.doorsArcsGroup.visible = this.showSwingArcs;
   }
 
   setSnapping({ grid, wall }) {

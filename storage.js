@@ -6,29 +6,29 @@
 import { APARTMENT_META, INITIAL_FURNITURE, ROOMS } from './layout.js';
 
 export const SCHEMA_VERSION = 1;
-const AUTOSAVE_KEY = 'woodland2_w2a0808_autosave_v4';
-const SLOTS_KEY = 'woodland2_w2a0808_slots_v4';
+const AUTOSAVE_KEY = 'woodland2_w2a0808_autosave_v5';
+const SLOTS_KEY = 'woodland2_w2a0808_slots_v5';
 
 function inferPresetId(item = {}) {
   if (typeof item.presetId === 'string' && item.presetId) return item.presetId;
   const s = `${item.id || ''} ${item.name || ''}`.toLowerCase();
-  if (s.includes('kitchen') || s.includes('counter')) return 'kitchen_counter';
+  if (s.includes('kitchen') || s.includes('konyhapult') || s.includes('counter')) return 'kitchen_counter';
   if (s.includes('upper')) return 'upper_cabinet';
-  if (s.includes('fridge')) return 'fridge';
-  if (s.includes('wardrobe')) return 'wardrobe';
-  if (s.includes('dining') || s.includes('bistro')) return 'dining_table';
-  if (s.includes('coffee')) return 'coffee_table';
-  if (s.includes('sofa')) return 'sofa';
-  if (s.includes('armchair')) return 'armchair';
-  if (s.includes('chair')) return 'chair';
+  if (s.includes('fridge') || s.includes('hűtő') || s.includes('huto')) return 'fridge';
+  if (s.includes('wardrobe') || s.includes('szekrény') || s.includes('gardrób') || s.includes('gardrob')) return 'wardrobe';
+  if (s.includes('dining') || s.includes('étkező') || s.includes('bistro') || s.includes('asztal') && !s.includes('dohányzó')) return 'dining_table';
+  if (s.includes('coffee') || s.includes('dohányzó')) return 'coffee_table';
+  if (s.includes('sofa') || s.includes('kanapé') || s.includes('kanape')) return 'sofa';
+  if (s.includes('armchair') || s.includes('fotel')) return 'armchair';
+  if (s.includes('chair') || s.includes('szék')) return 'chair';
   if (s.includes('tv')) return 'tv_console';
-  if (s.includes('bed')) return 'double_bed';
-  if (s.includes('nightstand')) return 'nightstand';
-  if (s.includes('desk')) return 'desk';
-  if (s.includes('rug')) return 'rug';
-  if (s.includes('plant')) return 'plant';
-  if (s.includes('vanity') || s.includes('sink')) return 'vanity';
-  if (s.includes('shower')) return 'shower';
+  if (s.includes('bed') || s.includes('ágy') || s.includes('franciaágy')) return 'double_bed';
+  if (s.includes('nightstand') || s.includes('éjjeli')) return 'nightstand';
+  if (s.includes('desk') || s.includes('íróasztal')) return 'desk';
+  if (s.includes('rug') || s.includes('szőnyeg')) return 'rug';
+  if (s.includes('plant') || s.includes('növény')) return 'plant';
+  if (s.includes('vanity') || s.includes('sink') || s.includes('mosdó')) return 'vanity';
+  if (s.includes('shower') || s.includes('zuhany')) return 'shower';
   return 'box';
 }
 
@@ -123,7 +123,7 @@ export function createDefaultState() {
     apartmentName: APARTMENT_META.name,
     layoutName: 'Starter Plan',
     updatedAt: new Date().toISOString(),
-    wallColor: '#ebe7e0',
+    wallColor: APARTMENT_META.wallPaintColor || '#f7f6f2',
     roomStyles: createDefaultRoomStyles(),
     customColors: [
       { id: 'cc_sage', name: 'Kitchen Sage', hex: '#9aa896' },

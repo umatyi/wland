@@ -4,6 +4,9 @@
  */
 
 export const FLOOR_MATERIALS = [
+  { id: 'velence_tolgy', label: 'Velence tölgy (138×19.1)', swatch: '#c8ab84' },
+  { id: 'kaolin_floor', label: 'Boost Kaolin 60×120', swatch: '#dfd7cb' },
+  { id: 'terrace_tile', label: 'Terrace Tile 60×60', swatch: '#c8c4bc' },
   { id: 'oak_aqua', label: 'Aqua Laminate (Oak)', swatch: '#d8c3a5' },
   { id: 'oak_std', label: 'Standard Laminate (Oak)', swatch: '#cfa97e' },
   { id: 'tile_bath', label: 'Ceramic Tile (Bath/WC)', swatch: '#e6e4df' },

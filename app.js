@@ -175,6 +175,17 @@ $('btnMeasure').addEventListener('click', () => {
   if (active) showToast('Tap two points on the floor to measure cm');
 });
 
+$('btnDoorsOpen').addEventListener('click', () => {
+  const open = $('btnDoorsOpen').classList.toggle('active');
+  planner.setDoorsOpen(open);
+  showToast(open ? 'Doors slightly open (30°)' : 'Doors closed');
+});
+
+$('btnSwingArcs').addEventListener('click', () => {
+  const show = $('btnSwingArcs').classList.toggle('active');
+  planner.setShowSwingArcs(show);
+});
+
 $('btnSnapGrid').addEventListener('click', () => {
   const active = $('btnSnapGrid').classList.toggle('active');
   planner.setSnapping({ grid: active });
