@@ -401,6 +401,32 @@ function buildFurnitureModel(item) {
       addBox(backG, 1.8, slatH, 1.6, sx, seatY + 7.5 + slatH / 2, 0, blackMat);
     }
     group.add(backG);
+  } else if (preset === 'ortrask_table') {
+    const ashMat = makeMat(baseColor || '#8d6847', { roughness: 0.56, metalness: 0.02 });
+    const topH = 3.0;
+    const legH = h - topH;
+    // True oval tabletop (110 x 68 cm scaled smoothly to w x d)
+    const topGeo = new THREE.CylinderGeometry(0.5, 0.5, topH * CM, 36);
+    topGeo.scale(w * CM, 1, d * CM);
+    const topMesh = new THREE.Mesh(topGeo, ashMat);
+    topMesh.position.y = (h - topH / 2) * CM;
+    topMesh.castShadow = true;
+    topMesh.receiveShadow = true;
+    group.add(topMesh);
+    // 4 sturdy thick cylindrical solid ash legs
+    const legRad = 3.8 * CM;
+    const legGeo = new THREE.CylinderGeometry(legRad, legRad, legH * CM, 18);
+    const offX = w * 0.31;
+    const offZ = d * 0.25;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const leg = new THREE.Mesh(legGeo, ashMat);
+        leg.position.set(sx * offX * CM, (legH / 2) * CM, sz * offZ * CM);
+        leg.castShadow = true;
+        leg.receiveShadow = true;
+        group.add(leg);
+      }
+    }
   } else if (preset === 'dining_table' || preset === 'desk' || preset === 'coffee_table') {
     const topH = Math.max(3, Math.min(5, h * 0.08));
     addBox(group, w, topH, d, 0, h - topH / 2, 0, mainMat);
