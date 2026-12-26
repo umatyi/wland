@@ -383,21 +383,51 @@ function buildFurnitureModel(item) {
     }
   } else if (preset === 'kitchen_counter') {
     const toeH = 10;
-    const topH = 4;
-    addBox(group, w - 2, toeH, d - 6, 0, toeH / 2, -2, darkMat);
-    addBox(group, w, h - toeH - topH, d - 2, 0, toeH + (h - toeH - topH) / 2, -1, mainMat);
-    // Countertop
-    addBox(group, w + 1, topH, d + 1, 0, h - topH / 2, 0, lightMat);
-    // Subtle sink & hob hints
-    if (w >= 140) {
-      addBox(group, 52, 1.5, 42, -w * 0.22, h + 0.5, 0, makeMat('#a3a7aa', { metalness: 0.4, roughness: 0.35 }), false);
-      addBox(group, 56, 1.2, 46, w * 0.24, h + 0.4, 0, makeMat('#2f3033', { roughness: 0.25, metalness: 0.2 }), false);
+    const topH = 3.5;
+    const whiteMat = makeMat('#f4f3ef', { roughness: 0.72, metalness: 0.02 });
+    const frontMat = makeMat(baseColor || '#565a5c', { roughness: 0.58, metalness: 0.04 });
+    const seamMat = makeMat('#3a3d3f', { roughness: 0.85 });
+    const bodyH = h - toeH - topH;
+    // White plinth / kickplate (KNOXHULT signature white base)
+    addBox(group, w - 0.5, toeH, d - 5, 0, toeH / 2, -1.5, whiteMat);
+    // White carcass & side panels
+    addBox(group, w, bodyH, d - 3, 0, toeH + bodyH / 2, -1.5, whiteMat);
+    // Matte dark gray front door/drawer panels
+    const panelCount = w >= 150 ? 3 : 2;
+    const panelW = (w - 1.2 - (panelCount - 1) * 0.8) / panelCount;
+    for (let i = 0; i < panelCount; i++) {
+      const px = -((w - 1.2) / 2) + panelW * (i + 0.5) + i * 0.8;
+      addBox(group, panelW, bodyH - 1, 2.0, px, toeH + bodyH / 2, d / 2 - 1.2, frontMat, true, true);
+      // Subtle top drawer seam line on right-most unit (like KNOXHULT)
+      if (i === panelCount - 1) {
+        addBox(group, panelW - 1, 0.8, 0.6, px, toeH + bodyH * 0.72, d / 2 + 0.1, seamMat, false);
+        addBox(group, panelW - 1, 0.8, 0.6, px, toeH + bodyH * 0.36, d / 2 + 0.1, seamMat, false);
+      }
     }
-  } else if (preset === 'wardrobe' || preset === 'fridge' || preset === 'upper_cabinet' || preset === 'nightstand') {
+    // Light stone/white laminate countertop
+    addBox(group, w + 1, topH, d + 1.5, 0, h - topH / 2, 0.25, makeMat('#f2f1ed', { roughness: 0.52 }));
+    // Subtle sink & black induction hob hints on wide run
+    if (w >= 140) {
+      addBox(group, 50, 1.5, 40, -w * 0.22, h + 0.4, 0, makeMat('#a3a7aa', { metalness: 0.45, roughness: 0.32 }), false);
+      addBox(group, 56, 1.2, 46, w * 0.24, h + 0.4, 0, makeMat('#26282a', { roughness: 0.22, metalness: 0.2 }), false);
+    }
+  } else if (preset === 'upper_cabinet') {
+    const whiteMat = makeMat('#f4f3ef', { roughness: 0.72, metalness: 0.02 });
+    const frontMat = makeMat(baseColor || '#565a5c', { roughness: 0.58, metalness: 0.04 });
+    // White side carcass
+    addBox(group, w, h, d - 2.2, 0, h / 2, -1.1, whiteMat);
+    // Matte dark gray front doors with crisp vertical gaps
+    const doorCount = w >= 150 ? 3 : 2;
+    const doorW = (w - 1.0 - (doorCount - 1) * 0.8) / doorCount;
+    for (let i = 0; i < doorCount; i++) {
+      const dx = -((w - 1.0) / 2) + doorW * (i + 0.5) + i * 0.8;
+      addBox(group, doorW, h - 0.8, 2.0, dx, h / 2, d / 2 - 1.0, frontMat, true, true);
+    }
+  } else if (preset === 'wardrobe' || preset === 'fridge' || preset === 'nightstand') {
     addBox(group, w, h, d, 0, h / 2, 0, mainMat);
     // Subtle front door seam
     const seamMat = makeMat('#6d6a64', { roughness: 0.8 });
-    if (preset === 'wardrobe' || preset === 'upper_cabinet') {
+    if (preset === 'wardrobe') {
       addBox(group, 1.2, h - 6, 1, 0, h / 2, d / 2 + 0.5, seamMat, false);
     } else if (preset === 'fridge') {
       addBox(group, w - 4, 1.5, 1, 0, h * 0.36, d / 2 + 0.5, seamMat, false);

@@ -6,8 +6,8 @@
 import { APARTMENT_META, INITIAL_FURNITURE, ROOMS } from './layout.js';
 
 export const SCHEMA_VERSION = 1;
-const AUTOSAVE_KEY = 'woodland2_w2a0808_autosave_v8';
-const SLOTS_KEY = 'woodland2_w2a0808_slots_v8';
+const AUTOSAVE_KEY = 'woodland2_w2a0808_autosave_v9';
+const SLOTS_KEY = 'woodland2_w2a0808_slots_v9';
 
 function inferPresetId(item = {}) {
   if (typeof item.presetId === 'string' && item.presetId) return item.presetId;
