@@ -1,150 +1,215 @@
 /**
  * Woodland 2 by Cordia — Apartment W2-A.08.08
- * Fully audited against Tervrajz (2025.09.15), flatplan, Woodland.pdf, and Műszaki leírás.
+ * Végleges 2026.03.04–03.19 műszaki adatlapok alapján (GENPLAN, Burkolat, Ajtó, Szaniter, Látványterv).
  *
  * COORDINATE SYSTEM (strict):
- * - All units in INTEGER CENTIMETERS (Three.js divides by 100 for meters).
- * - Orientation matches technical blueprint (Tervrajz):
- *     Origin (0, 0) = Top-Left interior corner (Kitchen NW corner, Ko shaft).
- *     +X = East (right, toward Entry / WC / Bath / Bedroom) — interior width: 590 cm.
- *     +Z = South (down, toward Terrace) — interior depth: 785 cm.
- *     +Y = Height UP from finished floor (0 cm).
- * - ROOMS use top-left (x, z) + (w, d) meeting at wall centerlines (display `areaM2` on labels).
- * - WALLS use centerline (x1, z1) -> (x2, z2) + thickness.
- * - FIXTURES & INITIAL_FURNITURE strictly use CENTER (x, z) coordinates.
+ * - Minden méret EGÉSZ CENTIMÉTER (Three.js / 100 = méter).
+ * - Origin (0, 0) = ÉNy belső sarok (Konyha Ko akna).
+ * - +X = Kelet (jobbra: 0..590 cm), +Z = Dél (lefelé, terasz felé: 0..785 cm), +Y = Magasság felfelé.
  */
 
 export const APARTMENT_META = {
   name: "Woodland 2 — W2-A.08.08",
   netAreaM2: 44.82,
   terraceAreaM2: 11.79,
-  ceilingHeight: 270,       // Standard room height estimate (verify on handover)
-  entryCeilingHeight: 216,  // Dropped ceiling in Előtér per Tervrajz (ám.a.s. 2,16 m)
-  bathTileHeight: 220,      // Ceramic wall tile height in Fürdő (210–220 cm)
-  wcTileHeight: 120,        // Ceramic wall tile height in WC (120–150 cm)
+  ceilingHeight: 270,
+  entryCeilingHeight: 216,   // Előtér álmennyezet (ám.a.s. 2,16 m)
+  baseboardHeight: 8.5,      // 85 mm színazonos KRONO szegőléc
+  wallPaintColor: "#f7f6f2", // Alap fehér diszperziós festés
   boundingWidth: 590,
-  boundingDepth: 785,
-  notes: "Raw masonry dimensions from Tervrajz (2025.09.15). Allow 1–2 cm per wall for plaster/tile. Ceiling heating/cooling throughout (do not drill ceiling without thermal check). No interior door thresholds."
+  boundingDepth: 785
 };
 
-export const FLOOR_MATERIALS = {
-  oak_aqua: { label: "Aqua Laminate (Oak)", color: "#d8c3a5", roughness: 0.72 },
-  oak_std:  { label: "Standard Laminate (Oak)", color: "#cfa97e", roughness: 0.75 },
-  tile_bath:{ label: "Ceramic Tile (Bath/WC)", color: "#e6e4df", roughness: 0.45 },
-  tile_out: { label: "Outdoor Ceramic Tile", color: "#cbc7be", roughness: 0.85 }
+// Pontos, valós burkolat-definíciók (méretarányos textúrageneráláshoz)
+export const SURFACE_MATERIALS = {
+  // Swiss Krono Terra 6201 Velence tölgy (138 x 19.1 cm, 4V fózolt, észak-dél szálirány)
+  velence_tolgy: {
+    label: "Swiss Krono 6201 Velence tölgy",
+    type: "wood_plank",
+    baseColor: "#c8ab84",
+    grainColor: "#a8875f",
+    grooveColor: "#8b6d49",
+    plankLengthCm: 138,
+    plankWidthCm: 19.1,
+    direction: "z", // Észak-Dél szálirány (GENPLAN nyíl szerint)
+    roughness: 0.62
+  },
+  // Atlas Concorde Boost Natural Kaolin — padló 60x120 cm (103 Holdfehér fuga)
+  kaolin_floor: {
+    label: "Atlas Concorde Boost Natural Kaolin 60×120",
+    type: "tile_grid",
+    baseColor: "#dfd7cb",
+    variationColor: "#d6cdc0",
+    groutColor: "#eae5dc", // 103 Holdfehér
+    tileWidthCm: 60,
+    tileHeightCm: 120,
+    groutWidthCm: 0.3,
+    roughness: 0.78
+  },
+  // Atlas Concorde Boost Natural Kaolin — fal 30x60 cm fektetve (103 Holdfehér fuga)
+  kaolin_wall: {
+    label: "Atlas Concorde Boost Natural Kaolin 30×60",
+    type: "tile_grid",
+    baseColor: "#e3dcd1",
+    variationColor: "#dad2c5",
+    groutColor: "#ece7df", // 103 Holdfehér
+    tileWidthCm: 60,       // fektetve: 60 cm széles × 30 cm magas
+    tileHeightCm: 30,
+    groutWidthCm: 0.25,
+    roughness: 0.74
+  },
+  // Atlas Concorde Boost Natural Ash — fal 30x60 cm fektetve (111 Ezüstszürke fuga)
+  ash_wall: {
+    label: "Atlas Concorde Boost Natural Ash 30×60",
+    type: "tile_grid",
+    baseColor: "#b5a695",
+    variationColor: "#a89886",
+    groutColor: "#9c968e", // 111 Ezüstszürke
+    tileWidthCm: 60,       // fektetve: 60 cm széles × 30 cm magas
+    tileHeightCm: 30,
+    groutWidthCm: 0.25,
+    roughness: 0.76
+  },
+  // Kültéri fagyálló kerámia (Terasz)
+  terrace_tile: {
+    label: "Kültéri fagyálló kerámia (Terasz)",
+    type: "tile_grid",
+    baseColor: "#c8c4bc",
+    variationColor: "#bdb8af",
+    groutColor: "#9f9b94",
+    tileWidthCm: 60,
+    tileHeightCm: 60,
+    groutWidthCm: 0.4,
+    roughness: 0.88
+  }
 };
 
-// Zero-overlap room tiling covering full 590 x 785 cm interior + 590 x 198 cm terrace
+// Beltéri ajtók és kilincsek vizuális beállításai (Pascal Fresh CPL 486 Kashmir Premium)
+export const DOOR_STYLES = {
+  kashmir_cpl: {
+    label: "Pascal Fresh CPL — 486 Kashmir Premium",
+    color: "#c5bcb0",        // Meleg kasmír / greige-bézs (látványterv alapján)
+    frameColor: "#beb4a7",   // Utólag szerelhető átfogó tok (145 mm)
+    frameDepthCm: 14.5,
+    frameTrimWidthCm: 6.5,
+    handleColor: "#d6d9dc",  // Maestro Thema Pro inox (matt rozsdamentes acél)
+    handleMetalness: 0.85,
+    handleRoughness: 0.25,
+    leafRoughness: 0.55
+  },
+  security_entry: {
+    label: "Biztonsági bejárati ajtó",
+    color: "#e8e6e1",
+    frameColor: "#4a4d50",
+    frameDepthCm: 20,
+    frameTrimWidthCm: 7,
+    handleColor: "#d6d9dc",
+    handleMetalness: 0.85,
+    handleRoughness: 0.25,
+    leafRoughness: 0.5
+  },
+  terrace_glass: {
+    label: "Homlokzati üveg teraszajtó (B-NY)",
+    frameColor: "#4b4f54",   // Antracit / sötétszürke nyílászáró profil
+    glassColor: "#d9ecf5",
+    glassOpacity: 0.28,
+    handleColor: "#cfd3d7"
+  }
+};
+
+// Helyiségek (minden lakóhelyiség egységesen Velence tölgy, vizesek Kaolin 60x120)
 export const ROOMS = [
-  { id: "kitchen",  label: "02. Konyha",   areaM2: 3.66,  x: 0,   z: 0,   w: 245, d: 275, floorMaterial: "oak_aqua" },
-  { id: "dining",   label: "03. Étkező",   areaM2: 1.80,  x: 0,   z: 275, w: 245, d: 73,  floorMaterial: "oak_aqua" },
-  { id: "living",   label: "06. Nappali",  areaM2: 18.15, x: 0,   z: 348, w: 325, d: 437, floorMaterial: "oak_aqua" },
-  { id: "entry",    label: "01. Előtér",   areaM2: 5.06,  x: 245, z: 0,   w: 190, d: 348, floorMaterial: "oak_aqua" },
-  { id: "wc",       label: "05. WC",       areaM2: 2.06,  x: 435, z: 0,   w: 155, d: 165, floorMaterial: "tile_bath" },
-  { id: "bath",     label: "04. Fürdő",    areaM2: 2.67,  x: 435, z: 165, w: 155, d: 183, floorMaterial: "tile_bath" },
-  { id: "bedroom",  label: "07. Szoba",    areaM2: 11.42, x: 325, z: 348, w: 265, d: 437, floorMaterial: "oak_std" },
-  { id: "terrace",  label: "08. Terasz 1", areaM2: 11.79, x: 0,   z: 827, w: 590, d: 198, floorMaterial: "tile_out" }
+  { id: "kitchen", label: "02. Konyha",   areaM2: 3.66,  x: 0,   z: 0,   w: 245, d: 275, floorMaterial: "velence_tolgy", baseboard: true },
+  { id: "dining",  label: "03. Étkező",   areaM2: 1.80,  x: 0,   z: 275, w: 245, d: 73,  floorMaterial: "velence_tolgy", baseboard: true },
+  { id: "living",  label: "06. Nappali",  areaM2: 18.15, x: 0,   z: 348, w: 325, d: 437, floorMaterial: "velence_tolgy", baseboard: true },
+  { id: "entry",   label: "01. Előtér",   areaM2: 5.06,  x: 245, z: 0,   w: 190, d: 348, floorMaterial: "velence_tolgy", baseboard: true },
+  { id: "wc",      label: "05. WC",       areaM2: 2.06,  x: 435, z: 0,   w: 155, d: 165, floorMaterial: "kaolin_floor",  baseboard: false },
+  { id: "bath",    label: "04. Fürdő",    areaM2: 2.67,  x: 435, z: 165, w: 155, d: 183, floorMaterial: "kaolin_floor",  baseboard: false },
+  { id: "bedroom", label: "07. Szoba",    areaM2: 11.42, x: 325, z: 348, w: 265, d: 437, floorMaterial: "velence_tolgy", baseboard: true },
+  { id: "terrace", label: "08. Terasz 1", areaM2: 11.79, x: 0,   z: 827, w: 590, d: 198, floorMaterial: "terrace_tile",  baseboard: false }
 ];
 
-// Wall centerlines with exact blueprint thicknesses (cm)
+// Falak (burkolási magassággal és faloldali csempekiosztással)
 export const WALLS = [
-  // --- Exterior Perimeter Walls ---
+  // Külső falak
   { id: "w_north", x1: 0,   z1: -10, x2: 590, z2: -10, thickness: 20, height: 270, exterior: true },
   { id: "w_west",  x1: -15, z1: -20, x2: -15, z2: 827, thickness: 30, height: 270, exterior: true },
   { id: "w_east",  x1: 605, z1: -20, x2: 605, z2: 827, thickness: 30, height: 270, exterior: true },
   { id: "w_south", x1: 0,   z1: 806, x2: 590, z2: 806, thickness: 42, height: 270, exterior: true },
 
-  // --- Interior Partition Walls (10 cm) ---
+  // Belső válaszfalak (10 cm)
   { id: "w_kitch_entry", x1: 245, z1: 0,   x2: 245, z2: 170, thickness: 10, height: 270, exterior: false },
   { id: "w_wet_west",    x1: 435, z1: 0,   x2: 435, z2: 348, thickness: 10, height: 270, exterior: false },
   { id: "w_wc_bath",     x1: 435, z1: 165, x2: 590, z2: 165, thickness: 10, height: 270, exterior: false },
   { id: "w_bath_bed",    x1: 325, z1: 348, x2: 590, z2: 348, thickness: 10, height: 270, exterior: false },
   { id: "w_mid_bedroom", x1: 325, z1: 348, x2: 325, z2: 785, thickness: 10, height: 270, exterior: false },
 
-  // --- Terrace Perimeter (Solid 40 cm West Privacy Wall + South/East Railings) ---
+  // Terasz határolás
   { id: "w_terrace_west", x1: -20, z1: 827,  x2: -20, z2: 1025, thickness: 40, height: 270, exterior: true },
   { id: "r_south",        x1: 0,   z1: 1025, x2: 590, z2: 1025, thickness: 8,  height: 105, exterior: true, railing: true },
   { id: "r_east",         x1: 590, z1: 827,  x2: 590, z2: 1025, thickness: 8,  height: 105, exterior: true, railing: true }
 ];
 
+// Falburkolat-panelek a vizes helyiségekben (pontos kiosztás a Burkolatos adatlap és Látványterv alapján)
+// Minden panel a belső falsíkon, padlótól `height` cm magasságig, felette alap fehér festés + matt alu élvédő csík!
+export const WALL_TILING = [
+  // --- FÜRDŐSZOBA (240 cm magasságig) ---
+  // Kád mögötti hosszanti (Keleti) fal: ASH 30x60
+  { id: "tile_bath_east",  room: "bath", x1: 589.5, z1: 170,   x2: 589.5, z2: 343,   height: 240, material: "ash_wall",    normal: "-x" },
+  // Északi, Déli, Nyugati fal: KAOLIN 30x60
+  { id: "tile_bath_north", room: "bath", x1: 440,   z1: 170.5, x2: 590,   z2: 170.5, height: 240, material: "kaolin_wall", normal: "+z" },
+  { id: "tile_bath_south", room: "bath", x1: 440,   z1: 342.5, x2: 590,   z2: 342.5, height: 240, material: "kaolin_wall", normal: "-z" },
+  { id: "tile_bath_west",  room: "bath", x1: 440.5, z1: 170,   x2: 440.5, z2: 343,   height: 240, material: "kaolin_wall", normal: "+x" },
+
+  // --- WC (120 cm magasságig) ---
+  // WC mögötti (Keleti) fal: ASH 30x60 (a padkafal előlapján és tetején is Ash!)
+  { id: "tile_wc_east",    room: "wc",   x1: 569.5, z1: 56,    x2: 569.5, z2: 160,   height: 120, material: "ash_wall",    normal: "-x" },
+  // Északi, Déli, Nyugati fal + akna oldala: KAOLIN 30x60
+  { id: "tile_wc_north",   room: "wc",   x1: 440,   z1: 0.5,   x2: 530,   z2: 0.5,   height: 120, material: "kaolin_wall", normal: "+z" },
+  { id: "tile_wc_south",   room: "wc",   x1: 440,   z1: 159.5, x2: 590,   z2: 159.5, height: 120, material: "kaolin_wall", normal: "-z" },
+  { id: "tile_wc_west",    room: "wc",   x1: 440.5, z1: 0,     x2: 440.5, z2: 160,   height: 120, material: "kaolin_wall", normal: "+x" }
+];
+
+// Ajtók (végleges 2026.03.04 adatlap + 03.16 GENPLAN: mindhárom beltéri ajtó BALOS, Kashmir Premium!)
 export const DOORS = [
-  // Main Entrance Door (90x214 on w_north: x = 335..425, hinged East/WC side, swings inward)
-  { id: "d_entry",           wallId: "w_north",    offset: 335, width: 90, height: 214, hinge: "right", swingDir: "inward",  isGlass: false },
-  // WC Door (77x214 on w_wet_west: z = 56..133, hinged North side, swings outward into Entry)
-  { id: "d_wc",              wallId: "w_wet_west", offset: 56,  width: 77, height: 214, hinge: "left",  swingDir: "outward", isGlass: false },
-  // Bathroom Door (77x214 on w_wet_west: z = 200..277, hinged South/bedroom side, swings outward into Entry)
-  { id: "d_bath",            wallId: "w_wet_west", offset: 200, width: 77, height: 214, hinge: "right", swingDir: "outward", isGlass: false },
-  // Bedroom Door (90x214 on w_bath_bed: x = 335..425, hinged West side, swings inward into Bedroom)
-  { id: "d_bedroom",         wallId: "w_bath_bed", offset: 10,  width: 90, height: 214, hinge: "left",  swingDir: "inward",  isGlass: false },
-  // Living Room Terrace Door (Ahm-11 B-NY: 98x240, pm 0,00; x = 50..148, hinged West side, swings inward)
-  { id: "d_terrace_living",  wallId: "w_south",    offset: 50,  width: 98, height: 240, hinge: "left",  swingDir: "inward",  isGlass: true },
-  // Bedroom Terrace Door (Ahm-18 B-NY: 98x240, pm 0,00; x = 432..530, hinged East side, swings inward)
-  { id: "d_terrace_bedroom", wallId: "w_south",    offset: 432, width: 98, height: 240, hinge: "right", swingDir: "inward",  isGlass: true }
+  { id: "d_entry",           wallId: "w_north",    offset: 335, width: 90, height: 214, hinge: "right", swingDir: "inward",  isGlass: false, style: "security_entry" },
+  { id: "d_wc",              wallId: "w_wet_west", offset: 58,  width: 75, height: 210, hinge: "left",  swingDir: "outward", isGlass: false, style: "kashmir_cpl" },
+  { id: "d_bath",            wallId: "w_wet_west", offset: 202, width: 75, height: 210, hinge: "left",  swingDir: "outward", isGlass: false, style: "kashmir_cpl" },
+  { id: "d_bedroom",         wallId: "w_bath_bed", offset: 10,  width: 90, height: 210, hinge: "left",  swingDir: "inward",  isGlass: false, style: "kashmir_cpl" },
+  { id: "d_terrace_living",  wallId: "w_south",    offset: 50,  width: 98, height: 240, hinge: "left",  swingDir: "inward",  isGlass: true,  style: "terrace_glass" },
+  { id: "d_terrace_bedroom", wallId: "w_south",    offset: 432, width: 98, height: 240, hinge: "right", swingDir: "inward",  isGlass: true,  style: "terrace_glass" }
 ];
 
 export const WINDOWS = [
-  // Living Room Fixed Floor-to-Ceiling Glass Wall (Ahm-11 FIX: 122x240, pm 0,00; x = 148..270)
-  { id: "win_living_fix",  wallId: "w_south", offset: 148, width: 122, sillHeight: 0, height: 240, isFixedGlass: true },
-  // Bedroom Fixed Floor-to-Ceiling Glass Wall (Ahm-18 FIX: 52x240, pm 0,00; x = 380..432)
-  { id: "win_bedroom_fix", wallId: "w_south", offset: 380, width: 52,  sillHeight: 0, height: 240, isFixedGlass: true }
+  { id: "win_living_fix",  wallId: "w_south", offset: 148, width: 122, sillHeight: 0, height: 240, isFixedGlass: true, style: "terrace_glass" },
+  { id: "win_bedroom_fix", wallId: "w_south", offset: 380, width: 52,  sillHeight: 0, height: 240, isFixedGlass: true, style: "terrace_glass" }
 ];
 
-// Unmovable obstacles from Tervrajz & Műszaki leírás — ALL CENTER (x, z)
+// Fix szaniterek és gépészeti elemek (2026.03.04 Szaniteres adatlap + Látványterv alapján) — KÖZÉPPONT (x, z)
 export const FIXTURES = [
-  // Kitchen NW utility shaft + 10 cm wall (Ko: 60x70 cm, x: 0..60, z: 0..70)
-  { id: "fix_shaft",      name: "Kitchen Shaft (Ko)",       x: 30,  z: 35,  width: 60, depth: 70,  height: 270, elevation: 0,  color: "#d6d3cd" },
-  // WC NE plumbing shaft + 10 cm wall (60x56 cm, x: 530..590, z: 0..56)
-  { id: "fix_wc_shaft",   name: "WC Plumbing Shaft",        x: 560, z: 28,  width: 60, depth: 56,  height: 270, elevation: 0,  color: "#d6d3cd" },
-  // Built-in WC cistern installation wall along East WC wall (20x104 cm, x: 570..590, z: 56..160)
-  { id: "fix_wc_cistern", name: "WC Cistern Wall (Ytong)",  x: 580, z: 108, width: 20, depth: 104, height: 120, elevation: 0,  color: "#e6e4df" },
-  // Washing Machine / Dryer space (M) in WC NW corner (x: 445..505, z: 5..65)
-  { id: "fix_washer",     name: "Washing Machine (M)",      x: 475, z: 35,  width: 60, depth: 60,  height: 85,  elevation: 0,  color: "#e9ecef" },
-  // Built-in WC bowl projecting from cistern wall (x: 515..570, z: 80..120)
-  { id: "fix_wc",         name: "Built-in WC",              x: 542, z: 100, width: 55, depth: 40,  height: 45,  elevation: 0,  color: "#f8f9fa" },
-  // Small hand basin on WC South wall (x: 455..495, z: 135..160)
-  { id: "fix_wc_sink",    name: "WC Hand Basin",            x: 475, z: 148, width: 40, depth: 25,  height: 15,  elevation: 75, color: "#f8f9fa" },
-  // Bathtub 170x70 along Bath East wall (x: 520..590, z: 171..341)
-  { id: "fix_tub",        name: "Bathtub (170×70)",         x: 555, z: 256, width: 70, depth: 170, height: 55,  elevation: 0,  color: "#f8f9fa" },
-  // Bathroom sink on South wall (x: 450..510, z: 298..343)
-  { id: "fix_bath_sink",  name: "Bathroom Sink",            x: 480, z: 320, width: 60, depth: 45,  height: 20,  elevation: 70, color: "#f8f9fa" },
-  // Electric towel radiator (TSZ) on Bath North wall (x: 455..505, z: 170..180)
-  { id: "fix_rad",        name: "Towel Radiator (TSZ)",     x: 480, z: 175, width: 50, depth: 10,  height: 120, elevation: 90, color: "#dee2e6" }
+  { id: "fix_shaft",      name: "Konyha akna (Ko)",                  x: 30,  z: 35,  width: 60, depth: 70,  height: 270, elevation: 0,  color: "#f7f6f2" },
+  { id: "fix_wc_shaft",   name: "WC gépészeti akna (Kaolin 120-ig)", x: 560, z: 28,  width: 60, depth: 56,  height: 270, elevation: 0,  color: "#f7f6f2", tileMaterial: "kaolin_wall", tileHeight: 120 },
+  { id: "fix_wc_cistern", name: "WC padkafal (Ash + tetőlap)",       x: 580, z: 108, width: 20, depth: 104, height: 120, elevation: 0,  color: "#b5a695", tileMaterial: "ash_wall",    tileHeight: 120 },
+  { id: "fix_washer",     name: "Mosógép hely (M)",                  x: 475, z: 35,  width: 60, depth: 60,  height: 85,  elevation: 0,  color: "#f3f4f6" },
+  { id: "fix_wc",         name: "Ideal Standard iLife A WC (36×54)", x: 543, z: 100, width: 54, depth: 36,  height: 42,  elevation: 10, color: "#ffffff" },
+  { id: "fix_wc_sink",    name: "Ideal Standard I. Life S (37×21)",  x: 475, z: 149, width: 37, depth: 21,  height: 15,  elevation: 80, color: "#ffffff" },
+  { id: "fix_tub",        name: "Kolpa San Tamia kád (170×70, Kaolin előlap)", x: 555, z: 256, width: 70, depth: 170, height: 56, elevation: 0, color: "#ffffff", apronMaterial: "kaolin_wall" },
+  { id: "fix_bath_sink",  name: "V&B Architectura mosdó + szekrény (60×45)",   x: 480, z: 320, width: 60, depth: 45,  height: 55, elevation: 35, color: "#ffffff" },
+  { id: "fix_rad",        name: "Radeco Dora fehér radiátor (55×106)",         x: 480, z: 175, width: 55, depth: 10,  height: 106, elevation: 95, color: "#ffffff" }
 ];
 
-// Starter furniture matching the developer layout — ALL CENTER (x, z)
-// Rotations: 0° = front faces +Z (South), 90° = faces -X (West), -90° = faces +X (East), 180° = faces -Z (North)
+// Kezdő bútorzat (minden mozgatható / törölhető az appban)
 export const INITIAL_FURNITURE = [
-  // --- 02. Konyha (Kitchen) ---
-  { id: "f_kitchen_n",  name: "Kitchen Counter (North)",   width: 180, depth: 60,  height: 90,  elevation: 0, x: 150, z: 30,  rotationY: 0,   color: "#f0eee9", locked: false },
-  { id: "f_kitchen_w",  name: "Kitchen Counter (West)",    width: 60,  depth: 100, height: 90,  elevation: 0, x: 30,  z: 120, rotationY: 0,   color: "#f0eee9", locked: false },
-  { id: "f_fridge",     name: "Fridge (H)",                width: 60,  depth: 60,  height: 200, elevation: 0, x: 30,  z: 200, rotationY: 0,   color: "#e2e6ea", locked: false },
-
-  // --- 01. Előtér (Entryway, max ceiling 216 cm) ---
-  { id: "f_wardrobe_e", name: "Entry Wardrobe (max 201H)", width: 55,  depth: 160, height: 201, elevation: 0, x: 278, z: 88,  rotationY: 0,   color: "#e2d5c1", locked: false },
-
-  // --- 03. Étkező (Dining) ---
-  { id: "f_dining",     name: "Dining Table",              width: 120, depth: 75,  height: 75,  elevation: 0, x: 100, z: 305, rotationY: 0,   color: "#b8946f", locked: false },
-  { id: "f_d_chair_1",  name: "Dining Chair",              width: 44,  depth: 46,  height: 80,  elevation: 0, x: 70,  z: 258, rotationY: 0,   color: "#8f968e", locked: false },
-  { id: "f_d_chair_2",  name: "Dining Chair",              width: 44,  depth: 46,  height: 80,  elevation: 0, x: 130, z: 258, rotationY: 0,   color: "#8f968e", locked: false },
-  { id: "f_d_chair_3",  name: "Dining Chair",              width: 44,  depth: 46,  height: 80,  elevation: 0, x: 70,  z: 352, rotationY: 180, color: "#8f968e", locked: false },
-  { id: "f_d_chair_4",  name: "Dining Chair",              width: 44,  depth: 46,  height: 80,  elevation: 0, x: 130, z: 352, rotationY: 180, color: "#8f968e", locked: false },
-
-  // --- 06. Nappali (Living Room) ---
-  { id: "f_rug_living", name: "Living Area Rug",           width: 220, depth: 160, height: 2,   elevation: 0, x: 165, z: 545, rotationY: 90,  color: "#dad4c8", locked: false },
-  { id: "f_sofa",       name: "3-Seat Sofa",               width: 220, depth: 94,  height: 82,  elevation: 0, x: 273, z: 545, rotationY: 90,  color: "#7c877c", locked: false },
-  { id: "f_coffee",     name: "Coffee Table",              width: 90,  depth: 55,  height: 42,  elevation: 0, x: 155, z: 545, rotationY: 90,  color: "#c2a683", locked: false },
-  { id: "f_tv",         name: "TV Console",                width: 160, depth: 40,  height: 50,  elevation: 0, x: 20,  z: 545, rotationY: -90, color: "#ebe8e2", locked: false },
-  { id: "f_plant_liv",  name: "Floor Plant",               width: 44,  depth: 44,  height: 135, elevation: 0, x: 285, z: 745, rotationY: 0,   color: "#637a5e", locked: false },
-
-  // --- 07. Szoba (Bedroom) ---
-  { id: "f_bed",        name: "Double Bed (160×200)",      width: 170, depth: 205, height: 95,  elevation: 0, x: 488, z: 555, rotationY: 90,  color: "#d8d2c7", locked: false },
-  { id: "f_night_1",    name: "Nightstand L",              width: 40,  depth: 38,  height: 52,  elevation: 0, x: 571, z: 448, rotationY: 90,  color: "#c2a683", locked: false },
-  { id: "f_night_2",    name: "Nightstand R",              width: 40,  depth: 38,  height: 52,  elevation: 0, x: 571, z: 662, rotationY: 90,  color: "#c2a683", locked: false },
-  { id: "f_wardrobe_b", name: "Bedroom Wardrobe",          width: 155, depth: 60,  height: 236, elevation: 0, x: 510, z: 383, rotationY: 0,   color: "#e2d5c1", locked: false },
-
-  // --- 08. Terasz 1 (Terrace) ---
-  { id: "f_t_sofa",     name: "Terrace Sofa",              width: 180, depth: 75,  height: 75,  elevation: 0, x: 455, z: 982, rotationY: 180, color: "#8f968e", locked: false },
-  { id: "f_t_table",    name: "Terrace Bistro Table",      width: 80,  depth: 80,  height: 74,  elevation: 0, x: 135, z: 935, rotationY: 0,   color: "#c8a98a", locked: false },
-  { id: "f_t_chair_1",  name: "Terrace Chair",             width: 44,  depth: 46,  height: 78,  elevation: 0, x: 70,  z: 935, rotationY: -90, color: "#6b756a", locked: false },
-  { id: "f_t_chair_2",  name: "Terrace Chair",             width: 44,  depth: 46,  height: 78,  elevation: 0, x: 200, z: 935, rotationY: 90,  color: "#6b756a", locked: false }
+  { id: "f_kitchen_n",  name: "Konyhapult (Észak)",       width: 180, depth: 60,  height: 90,  elevation: 0, x: 150, z: 30,  rotationY: 0, color: "#f0eee9", locked: false },
+  { id: "f_kitchen_w",  name: "Konyhapult (Nyugat)",      width: 60,  depth: 100, height: 90,  elevation: 0, x: 30,  z: 120, rotationY: 0, color: "#f0eee9", locked: false },
+  { id: "f_fridge",     name: "Hűtőgép (H)",              width: 60,  depth: 60,  height: 200, elevation: 0, x: 210, z: 140, rotationY: 0, color: "#e2e6ea", locked: false },
+  { id: "f_wardrobe_e", name: "Előszoba szekrény (max 201H)", width: 60, depth: 160, height: 201, elevation: 0, x: 280, z: 85, rotationY: 0, color: "#e2d5c1", locked: false },
+  { id: "f_dining",     name: "Étkezőasztal",             width: 105, depth: 105, height: 75,  elevation: 0, x: 145, z: 345, rotationY: 0, color: "#d4b895", locked: false },
+  { id: "f_sofa",       name: "Sarokkanapé",              width: 160, depth: 240, height: 80,  elevation: 0, x: 235, z: 580, rotationY: 0, color: "#dfe3e6", locked: false },
+  { id: "f_coffee",     name: "Dohányzóasztal",           width: 75,  depth: 75,  height: 42,  elevation: 0, x: 115, z: 580, rotationY: 0, color: "#b08968", locked: false },
+  { id: "f_tv",         name: "TV állvány",               width: 40,  depth: 180, height: 50,  elevation: 0, x: 25,  z: 580, rotationY: 0, color: "#ffffff", locked: false },
+  { id: "f_bed",        name: "Franciaágy (160×200)",     width: 200, depth: 160, height: 55,  elevation: 0, x: 485, z: 580, rotationY: 0, color: "#e6ecf0", locked: false },
+  { id: "f_wardrobe_b", name: "Hálószoba gardrób",        width: 155, depth: 60,  height: 236, elevation: 0, x: 510, z: 385, rotationY: 0, color: "#e2d5c1", locked: false },
+  { id: "f_t_sofa",     name: "Terasz kanapé",            width: 180, depth: 75,  height: 75,  elevation: 0, x: 430, z: 980, rotationY: 0, color: "#9aa5ad", locked: false },
+  { id: "f_t_table",    name: "Terasz asztal",            width: 90,  depth: 90,  height: 74,  elevation: 0, x: 120, z: 925, rotationY: 0, color: "#c8a98a", locked: false }
 ];
