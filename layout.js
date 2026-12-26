@@ -199,17 +199,39 @@ export const FIXTURES = [
 ];
 
 // Kezdő bútorzat (minden mozgatható / törölhető az appban)
+// Forgatás: 0° = előlap +Z (Dél), 90° = -X (Nyugat), -90° = +X (Kelet), 180° = -Z (Észak)
 export const INITIAL_FURNITURE = [
-  { id: "f_kitchen_n",  name: "Konyhapult (Észak)",       width: 180, depth: 60,  height: 90,  elevation: 0, x: 150, z: 30,  rotationY: 0, color: "#f0eee9", locked: false },
-  { id: "f_kitchen_w",  name: "Konyhapult (Nyugat)",      width: 60,  depth: 100, height: 90,  elevation: 0, x: 30,  z: 120, rotationY: 0, color: "#f0eee9", locked: false },
-  { id: "f_fridge",     name: "Hűtőgép (H)",              width: 60,  depth: 60,  height: 200, elevation: 0, x: 210, z: 140, rotationY: 0, color: "#e2e6ea", locked: false },
-  { id: "f_wardrobe_e", name: "Előszoba szekrény (max 201H)", width: 60, depth: 160, height: 201, elevation: 0, x: 280, z: 85, rotationY: 0, color: "#e2d5c1", locked: false },
-  { id: "f_dining",     name: "Étkezőasztal",             width: 105, depth: 105, height: 75,  elevation: 0, x: 145, z: 345, rotationY: 0, color: "#d4b895", locked: false },
-  { id: "f_sofa",       name: "Sarokkanapé",              width: 160, depth: 240, height: 80,  elevation: 0, x: 235, z: 580, rotationY: 0, color: "#dfe3e6", locked: false },
-  { id: "f_coffee",     name: "Dohányzóasztal",           width: 75,  depth: 75,  height: 42,  elevation: 0, x: 115, z: 580, rotationY: 0, color: "#b08968", locked: false },
-  { id: "f_tv",         name: "TV állvány",               width: 40,  depth: 180, height: 50,  elevation: 0, x: 25,  z: 580, rotationY: 0, color: "#ffffff", locked: false },
-  { id: "f_bed",        name: "Franciaágy (160×200)",     width: 200, depth: 160, height: 55,  elevation: 0, x: 485, z: 580, rotationY: 0, color: "#e6ecf0", locked: false },
-  { id: "f_wardrobe_b", name: "Hálószoba gardrób",        width: 155, depth: 60,  height: 236, elevation: 0, x: 510, z: 385, rotationY: 0, color: "#e2d5c1", locked: false },
-  { id: "f_t_sofa",     name: "Terasz kanapé",            width: 180, depth: 75,  height: 75,  elevation: 0, x: 430, z: 980, rotationY: 0, color: "#9aa5ad", locked: false },
-  { id: "f_t_table",    name: "Terasz asztal",            width: 90,  depth: 90,  height: 74,  elevation: 0, x: 120, z: 925, rotationY: 0, color: "#c8a98a", locked: false }
+  // --- 02. Konyha ---
+  { id: "f_kitchen_n",  name: "Konyhapult (Észak)",            width: 180, depth: 60,  height: 90,  elevation: 0, x: 150, z: 30,  rotationY: 0,   color: "#f0eee9", locked: false },
+  { id: "f_kitchen_w",  name: "Konyhapult (Nyugat)",           width: 60,  depth: 100, height: 90,  elevation: 0, x: 30,  z: 120, rotationY: 0,   color: "#f0eee9", locked: false },
+  { id: "f_fridge",     name: "Hűtőgép (H)",                   width: 60,  depth: 60,  height: 200, elevation: 0, x: 30,  z: 200, rotationY: 0,   color: "#e2e6ea", locked: false },
+
+  // --- 01. Előtér (ám.a.s. 216 cm) ---
+  { id: "f_wardrobe_e", name: "Előszoba szekrény (max 201H)",  width: 55,  depth: 160, height: 201, elevation: 0, x: 278, z: 88,  rotationY: 0,   color: "#e2d5c1", locked: false },
+
+  // --- 03. Étkező ---
+  { id: "f_dining",     name: "Étkezőasztal",                  width: 120, depth: 75,  height: 75,  elevation: 0, x: 100, z: 305, rotationY: 0,   color: "#b8946f", locked: false },
+  { id: "f_d_chair_1",  name: "Étkezőszék",                    width: 44,  depth: 46,  height: 80,  elevation: 0, x: 70,  z: 258, rotationY: 0,   color: "#8f968e", locked: false },
+  { id: "f_d_chair_2",  name: "Étkezőszék",                    width: 44,  depth: 46,  height: 80,  elevation: 0, x: 130, z: 258, rotationY: 0,   color: "#8f968e", locked: false },
+  { id: "f_d_chair_3",  name: "Étkezőszék",                    width: 44,  depth: 46,  height: 80,  elevation: 0, x: 70,  z: 352, rotationY: 180, color: "#8f968e", locked: false },
+  { id: "f_d_chair_4",  name: "Étkezőszék",                    width: 44,  depth: 46,  height: 80,  elevation: 0, x: 130, z: 352, rotationY: 180, color: "#8f968e", locked: false },
+
+  // --- 06. Nappali ---
+  { id: "f_rug_living", name: "Nappali szőnyeg",               width: 220, depth: 160, height: 2,   elevation: 0, x: 165, z: 545, rotationY: 90,  color: "#dad4c8", locked: false },
+  { id: "f_sofa",       name: "3 személyes kanapé",            width: 220, depth: 94,  height: 82,  elevation: 0, x: 273, z: 545, rotationY: 90,  color: "#7c877c", locked: false },
+  { id: "f_coffee",     name: "Dohányzóasztal",                width: 90,  depth: 55,  height: 42,  elevation: 0, x: 155, z: 545, rotationY: 90,  color: "#c2a683", locked: false },
+  { id: "f_tv",         name: "TV állvány",                    width: 160, depth: 40,  height: 50,  elevation: 0, x: 20,  z: 545, rotationY: -90, color: "#ebe8e2", locked: false },
+  { id: "f_plant_liv",  name: "Szobanövény",                   width: 44,  depth: 44,  height: 135, elevation: 0, x: 285, z: 745, rotationY: 0,   color: "#637a5e", locked: false },
+
+  // --- 07. Szoba ---
+  { id: "f_bed",        name: "Franciaágy (160×200)",          width: 170, depth: 205, height: 95,  elevation: 0, x: 488, z: 555, rotationY: 90,  color: "#d8d2c7", locked: false },
+  { id: "f_night_1",    name: "Éjjeliszekrény B",              width: 40,  depth: 38,  height: 52,  elevation: 0, x: 571, z: 448, rotationY: 90,  color: "#c2a683", locked: false },
+  { id: "f_night_2",    name: "Éjjeliszekrény J",              width: 40,  depth: 38,  height: 52,  elevation: 0, x: 571, z: 662, rotationY: 90,  color: "#c2a683", locked: false },
+  { id: "f_wardrobe_b", name: "Hálószoba gardrób",             width: 155, depth: 60,  height: 236, elevation: 0, x: 510, z: 383, rotationY: 0,   color: "#e2d5c1", locked: false },
+
+  // --- 08. Terasz 1 ---
+  { id: "f_t_sofa",     name: "Terasz kanapé",                 width: 180, depth: 75,  height: 75,  elevation: 0, x: 455, z: 982, rotationY: 180, color: "#8f968e", locked: false },
+  { id: "f_t_table",    name: "Terasz asztal",                 width: 80,  depth: 80,  height: 74,  elevation: 0, x: 135, z: 935, rotationY: 0,   color: "#c8a98a", locked: false },
+  { id: "f_t_chair_1",  name: "Terasz szék",                   width: 44,  depth: 46,  height: 78,  elevation: 0, x: 70,  z: 935, rotationY: -90, color: "#6b756a", locked: false },
+  { id: "f_t_chair_2",  name: "Terasz szék",                   width: 44,  depth: 46,  height: 78,  elevation: 0, x: 200, z: 935, rotationY: 90,  color: "#6b756a", locked: false }
 ];
