@@ -616,7 +616,7 @@ export class Planner3D {
         // White painted shaft above, Kaolin 30x60 tiling up to 120 cm + alu trim strip
         const tileH = Math.min(fix.tileHeight || 120, effH);
         const upperH = Math.max(0, effH - tileH);
-        const whiteMat = makeMat(APARTMENT_META.wallPaintColor || '#f7f6f2', { roughness: 0.9 });
+        const whiteMat = makeMat(this.state?.wallColor || APARTMENT_META.wallPaintColor || '#fbfbfa', { roughness: 0.9 });
         if (upperH > 0.5) {
           addBox(fg, fix.width, upperH, fix.depth, 0, tileH + upperH / 2, 0, whiteMat, true, true);
         }
@@ -1132,7 +1132,7 @@ export class Planner3D {
     this.wallsGroup.clear();
     this.wallEntries = [];
 
-    const defaultWallColor = this.state?.wallColor || APARTMENT_META.wallPaintColor || '#f7f6f2';
+    const defaultWallColor = this.state?.wallColor || APARTMENT_META.wallPaintColor || '#fbfbfa';
     const capHeight = this.wallMode === 'cutaway' ? CUTAWAY_HEIGHT_CM : APARTMENT_META.ceilingHeight;
     const aluMat = makeMat(ALUMINUM_COLOR, { metalness: 0.78, roughness: 0.32 });
 
@@ -1305,7 +1305,7 @@ export class Planner3D {
 
       // Thin crisp architectural cap strip on top edge of walls
       if (!rail) {
-        const capMat = makeMat('#d4cfc6', { roughness: 0.9, transparent: true, opacity: 1 });
+        const capMat = makeMat('#e6e4de', { roughness: 0.9, transparent: true, opacity: 1 });
         addSegment(lengthStart, lengthEnd, baseWallH, baseWallH + 1.5, capMat, rect.thickness + 0.4);
       }
 

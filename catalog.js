@@ -18,6 +18,7 @@ export const FLOOR_MATERIALS = [
 ];
 
 export const PRESET_WALL_COLORS = [
+  { id: 'pure_white', name: 'Painted White', hex: '#fbfbfa' },
   { id: 'warm_white', name: 'Warm White', hex: '#ebe7e0' },
   { id: 'soft_linen', name: 'Soft Linen', hex: '#e4ddd2' },
   { id: 'pebble_gray', name: 'Pebble Gray', hex: '#d3d1cb' },

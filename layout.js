@@ -15,7 +15,7 @@ export const APARTMENT_META = {
   ceilingHeight: 270,
   entryCeilingHeight: 216,   // Előtér álmennyezet (ám.a.s. 2,16 m)
   baseboardHeight: 8.5,      // 85 mm színazonos KRONO szegőléc
-  wallPaintColor: "#f7f6f2", // Alap fehér diszperziós festés
+  wallPaintColor: "#fbfbfa", // Alap fehér diszperziós festés
   boundingWidth: 590,
   boundingDepth: 785
 };
